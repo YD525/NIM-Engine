@@ -58,7 +58,7 @@ namespace NIMEngine.Translate
             TranslationStore = new NullTranslationStore();
             TranslationScheduler = new SequentialTranslationScheduler();
 
-            if (NIM_Engine.AIMemory.OptimizeToken(this))
+            if (AITranslationMemory.Instance.OptimizeToken(this))
             {
                 this.From = SetFrom;
                 this.To = SetTo;
@@ -109,7 +109,7 @@ namespace NIMEngine.Translate
 
         public void ClearAICache()
         {
-            NIM_Engine.AIMemory.Clear();
+            AITranslationMemory.Instance.Clear();
         }
         public List<BaseUnit> ChunkTranslationUnit(BaseUnit Unit, ref List<UnitChunk> Chunks)
         {
@@ -363,7 +363,7 @@ namespace NIMEngine.Translate
 
         public void AddAIMemory(string Original, string Translated)
         {
-            NIM_Engine.AIMemory.AddTranslation(this.From, this.To, Original, Translated);
+            AITranslationMemory.Instance.AddTranslation(this.From, this.To, Original, Translated);
         }
         public int CalcTranslatedCount(int Addition)
         {

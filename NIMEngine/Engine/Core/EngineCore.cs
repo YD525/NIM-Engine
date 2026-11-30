@@ -124,7 +124,7 @@ public class EngineCore
                             PlatformHub.GetLocalAINode(Key)?.Init();
                         }
 
-                        PlatformApiKeys KeyData = NIMEngine.NIM_Engine.KeyData.GetData(Key);
+                        PlatformApiKeys KeyData = KeyManage.Instance.GetData(Key);
 
                         int Weight = GetNode.Value.Type == 0 ? 1 : KeyData.GetKeyCount();
 
@@ -446,7 +446,7 @@ public class EngineCore
                         {
                             CancelToken.ThrowIfCancellationRequested();
 
-                            ApiKey = NIMEngine.NIM_Engine.KeyData.GetData(this.Name).GetFirstKey();
+                            ApiKey = KeyManage.Instance.GetData(this.Name).GetFirstKey();
 
                             bool State = PlatformHub.CallNode(
                                 this.Name,
@@ -473,7 +473,7 @@ public class EngineCore
                             }
                         } while (!Passed);
 
-                        if (GetData.Length == 0) NIMEngine.NIM_Engine.KeyData.GetData(this.Name).ReportError(ApiKey);
+                        if (GetData.Length == 0) KeyManage.Instance.GetData(this.Name).ReportError(ApiKey);
 
                         TransText = GetData;
                         Call.Output();
@@ -564,7 +564,7 @@ public class EngineCore
                         {
                             CancelToken.ThrowIfCancellationRequested();
 
-                            ApiKey = NIMEngine.NIM_Engine.KeyData.GetData(this.Name).GetFirstKey();
+                            ApiKey = KeyManage.Instance.GetData(this.Name).GetFirstKey();
 
                             bool State = PlatformHub.CallAINode(
                                 this.Name,
@@ -596,7 +596,7 @@ public class EngineCore
                             }
                         } while (!Passed);
 
-                        if (GetData.Length == 0) NIMEngine.NIM_Engine.KeyData.GetData(this.Name).ReportError(ApiKey);
+                        if (GetData.Length == 0) KeyManage.Instance.GetData(this.Name).ReportError(ApiKey);
 
                         TransText = GetData;
                         Call.Output();

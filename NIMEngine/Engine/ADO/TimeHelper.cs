@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace NIMEngine.Platform.Request
+namespace NIMEngine.ADO
 {
     public class TimeHelper
     {

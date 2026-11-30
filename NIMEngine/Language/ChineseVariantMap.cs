@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using NIMEngine.ADO;
 using NIMEngine.Common;
-using NIMEngine.Http;
+using NIMEngine.Platform;
 
 namespace NIMEngine.Language
 {

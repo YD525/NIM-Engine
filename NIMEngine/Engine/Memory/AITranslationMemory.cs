@@ -10,6 +10,9 @@ namespace NIMEngine.Memory
 {
     public class AITranslationMemory
     {
+        //The engine allows the creation of multiple instances of the Translator, each capable of translating its own content, but sharing a single AIMemory. This improves context utilization.
+        public static AITranslationMemory Instance = new AITranslationMemory();
+
         // TranslationMemory[TargetLang][Original] = Translated
         private readonly Dictionary<string, Dictionary<string, string>> _TranslationMemory
             = new Dictionary<string, Dictionary<string, string>>();
@@ -416,7 +419,7 @@ namespace NIMEngine.Memory
             if (Head == null)
                 return new List<string>();
 
-            var LeaderCandidates = NIM_Engine.AIMemory.FindRelevantTranslationsPublic(
+            var LeaderCandidates = AITranslationMemory.Instance.FindRelevantTranslationsPublic(
                    From, To, Head.Original, ContextLength
                );
             if (LeaderCandidates.Count > 0)
@@ -438,7 +441,7 @@ namespace NIMEngine.Memory
 
                 int Remain = Math.Max(0, ContextLength - UsedLength);
 
-                var Candidates = NIM_Engine.AIMemory.FindRelevantTranslationsPublic(
+                var Candidates = AITranslationMemory.Instance.FindRelevantTranslationsPublic(
                     From, To, Unit.Original, Remain
                 );
                 foreach (string Entry in Candidates)

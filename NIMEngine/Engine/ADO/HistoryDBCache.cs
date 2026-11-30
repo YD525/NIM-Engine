@@ -4,7 +4,6 @@ using System.Linq;
 using NIMEngine.ADO;
 using NIMEngine.Common;
 using NIMEngine.Language;
-using NIMEngine.Platform.Request;
 
 namespace NIMEngine.Engine.ADO
 {

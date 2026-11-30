@@ -10,7 +10,6 @@ using NIMEngine.ADO;
 using NIMEngine.Engine;
 using NIMEngine.Engine.ADO;
 using NIMEngine.Game;
-using NIMEngine.Http;
 using NIMEngine.Language;
 using NIMEngine.Memory;
 using NIMEngine.Platform;
@@ -29,81 +28,28 @@ namespace NIMEngine
         LoadLanguages,
         LoadReaders
     }
-    public class NIM_Engine : ConfigExtend
+    public class NIM_Engine : Engine_Config
     {
-        //The engine allows the creation of multiple instances of the Translator, each capable of translating its own content, but sharing a single AIMemory. This improves context utilization.
-        public static AITranslationMemory AIMemory = new AITranslationMemory();
         public static string Version = "3.3.9.5";
-
-        public static object QueryPlatformDataLock = new object();
 
         /// <summary>
         /// Instance of the local SQLite database helper.
         /// Represents the pointer/reference to the current local database.
         /// </summary>
         public static P_SQLite LocalDB = new P_SQLite();
-        public static KeyManage KeyData = new KeyManage();
 
-        public static void SyncTrdCount()
-        {
-            if (Config.AutoSetThreadLimit)
-            {
-                Config.MaxThreadCount = NIM_Engine.AutoCalcThreadLimit();
-            }
-        }
-
-        /// <summary>
-        /// Automatically limit the number of concurrent threads
-        /// </summary>
-        /// <returns></returns>
-        public static int AutoCalcThreadLimit()
-        {
-            int AutoThread = 0;
-
-            bool LocalAIEnable = false;
-
-            for (int i = 0; i < NIM_Engine.Config.PlatformConfigs.Count; i++)
-            { 
-                string GetKey = NIM_Engine.Config.PlatformConfigs.ElementAt(i).Key;
-                var GetConfig = NIM_Engine.Config.PlatformConfigs[GetKey];
-
-                if (GetConfig.ApiKeys.Count > 0 && GetConfig.Enable && GetConfig.Name != "LocalAI")
-                {
-                    AutoThread++;
-                }
-                
-                if (GetConfig.Name == "LocalAI" && GetConfig.Enable)
-                {
-                    LocalAIEnable = true;
-                }
-            }
-
-            if (AutoThread <= 1 && LocalAIEnable)
-            {
-                AutoThread++;
-            }
-
-            return AutoThread;
-        }
-        public static string GetVersion()
-        {
-            return NIM_Engine.Version;
-        }
-
-        public static string PluginVersion = "";
-        private static string CurrentPath = "";
         public static void Init(string StartupPath,Action<EngineEvent> StepAction = null)
         {
+            CurrentPath = StartupPath;
+
             StepAction?.Invoke(EngineEvent.LoadPlugins);
-            {
-                CurrentPath = StartupPath;
+            {          
                 NIM_Engine.LoadConfig();
                 ProxyCenter.UsingProxy();
             }
             {
                 NIMPlugin.Init(StartupPath, NIM_Engine.Config.Plugins);
                 PluginHub.Instance.Init();//Must be called first, before the first load.
-                PluginVersion = NIMPlugin.Version;
             }
 
             List<I_Database> PluginDBCalls = new List<I_Database>();
@@ -117,7 +63,7 @@ namespace NIMEngine
                 }
                 LocalDB.OpenSQL(DBFilePath);
 
-                Vacuum();// Reclaim unused database space and optimize storage.
+                LocalDB.Vacuum();// Reclaim unused database space and optimize storage.
 
                 var DBResults = PluginHub.Instance.Dispatch(0, Engine_Method.InitDatabase);
                 if (DBResults.Executed)
@@ -184,7 +130,7 @@ namespace NIMEngine
                    PluginHub.Instance.Dispatch(0, Engine_Method.LoadNodes)
                 );
 
-                ReSetKeyData();
+                ReSetApiKeyData();
             }
            
             StepAction?.Invoke(EngineEvent.LoadLanguages);
@@ -202,11 +148,8 @@ namespace NIMEngine
             }
         }
 
-        public static void Vacuum()
-        {
-            LocalDB.ExecuteNonQuery("vacuum");
-        }
-
+        #region Engine Api
+        private static string CurrentPath = "";
         public static string GetFullPath(string Path)
         {
             string GetShellPath = CurrentPath;
@@ -218,10 +161,62 @@ namespace NIMEngine
 
             return GetShellPath + Path;
         }
-        public static void ReSetKeyData()
+        public static string GetVersion()
         {
-            KeyData = new KeyManage();
-            KeyData.Init();
+            return NIM_Engine.Version;
+        }
+        public static void SyncTrdCount()
+        {
+            if (Config.AutoSetThreadLimit)
+            {
+                Config.MaxThreadCount = NIM_Engine.AutoCalcThreadLimit();
+            }
+        }
+
+        /// <summary>
+        /// Automatically limit the number of concurrent threads
+        /// </summary>
+        /// <returns></returns>
+        public static int AutoCalcThreadLimit()
+        {
+            int AutoThread = 0;
+
+            bool LocalAIEnable = false;
+
+            for (int i = 0; i < NIM_Engine.Config.PlatformConfigs.Count; i++)
+            {
+                string GetKey = NIM_Engine.Config.PlatformConfigs.ElementAt(i).Key;
+                var GetConfig = NIM_Engine.Config.PlatformConfigs[GetKey];
+
+                if (GetConfig.ApiKeys.Count > 0 && GetConfig.Enable && GetConfig.Name != "LocalAI")
+                {
+                    AutoThread++;
+                }
+
+                if (GetConfig.Name == "LocalAI" && GetConfig.Enable)
+                {
+                    LocalAIEnable = true;
+                }
+            }
+
+            if (AutoThread <= 1 && LocalAIEnable)
+            {
+                AutoThread++;
+            }
+
+            return AutoThread;
+        }
+        public static void ReSetApiKeyData()
+        {
+            KeyManage.Instance = new KeyManage();
+            KeyManage.Instance.Init();
+        }
+        #endregion
+
+        #region PluginApi
+        public static string GetPluginFrameworkVersion()
+        {
+            return NIMPlugin.Version;
         }
         public static bool IsTrustedPlugin(string Key)
         {
@@ -239,5 +234,7 @@ namespace NIMEngine
         {
             return PluginHub.Instance.GetPlugins();
         }
+
+        #endregion
     }
 }

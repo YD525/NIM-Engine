@@ -5,7 +5,7 @@ using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace NIMEngine.Http
+namespace NIMEngine.Platform
 {
     public class ProxyCenter
     {
