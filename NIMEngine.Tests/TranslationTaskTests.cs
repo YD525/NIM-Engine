@@ -30,7 +30,6 @@ namespace NIMEngine.Tests
             {
                 MaxThreadCount = 2,
                 PlatformConfigs = new Dictionary<string, PlatformConfig>(),
-                Plugins = new Dictionary<string, bool>()
             };
         }
 
