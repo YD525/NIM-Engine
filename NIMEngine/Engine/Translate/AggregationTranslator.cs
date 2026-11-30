@@ -239,7 +239,7 @@ namespace NIMEngine.Translate
                 {
                     return _runTask;
                 }
-                if (Container == null || _stage == TranslationStage.CreatingBuckets)
+                if (Container == null || _stage != TranslationStage.BucketsCreated)
                 {
                     throw new InvalidOperationException(
                         "The translation batch must be initialized before it can start.");
