@@ -10,48 +10,45 @@ namespace NIMEngine.Common
     /// </summary>
     public static class JsonPayload
     {
-        public const int MaximumDepth = 64;
-        public const int MaximumDocumentBytes = 8 * 1024 * 1024;
-        public const int MaximumDocumentCharacters = MaximumDocumentBytes;
-
-        /// <summary>Deserializes and validates one bounded JSON document.</summary>
+        /// <summary>Deserializes and validates one JSON document.</summary>
         /// <typeparam name="T">The expected document type.</typeparam>
-        /// <param name="json">The untrusted JSON document.</param>
-        /// <param name="validator">The structural validation applied after deserialization.</param>
-        /// <param name="value">Receives the validated value, or the default value on failure.</param>
-        /// <returns><c>true</c> when the document is bounded, valid JSON, and structurally valid.</returns>
-        public static bool TryDeserialize<T>(string json, Func<T, bool> validator, out T value)
+        /// <param name="Json">The JSON document.</param>
+        /// <param name="Validator">The structural validation applied after deserialization.</param>
+        /// <param name="Value">Receives the validated value, or the default value on failure.</param>
+        /// <returns><c>true</c> when the document is valid and structurally valid.</returns>
+        public static bool TryDeserialize<T>(string Json, Func<T, bool> Validator, out T Value)
         {
-            value = default(T);
-            if (string.IsNullOrWhiteSpace(json) ||
-                json.Length > MaximumDocumentCharacters ||
-                validator == null)
+            Value = default(T);
+
+            if (string.IsNullOrWhiteSpace(Json) || Validator == null)
             {
                 return false;
             }
 
             try
             {
-                using (StringReader stringReader = new StringReader(json))
-                using (JsonTextReader jsonReader = new JsonTextReader(stringReader)
+                using (StringReader StringReader = new StringReader(Json))
+                using (JsonTextReader JsonReader = new JsonTextReader(StringReader)
                 {
-                    DateParseHandling = DateParseHandling.None,
-                    MaxDepth = MaximumDepth
+                    DateParseHandling = DateParseHandling.None
                 })
                 {
-                    JsonSerializer serializer = new JsonSerializer
+                    JsonSerializer Serializer = new JsonSerializer
                     {
                         CheckAdditionalContent = true,
-                        MaxDepth = MaximumDepth,
                         MetadataPropertyHandling = MetadataPropertyHandling.Ignore,
                         MissingMemberHandling = MissingMemberHandling.Ignore,
                         TypeNameHandling = TypeNameHandling.None
                     };
-                    T parsed = serializer.Deserialize<T>(jsonReader);
-                    if (!validator(parsed))
-                        return false;
 
-                    value = parsed;
+                    T Parsed = Serializer.Deserialize<T>(JsonReader);
+
+                    if (!Validator(Parsed))
+                    {
+                        return false;
+                    }
+
+                    Value = Parsed;
                     return true;
                 }
             }
@@ -65,22 +62,22 @@ namespace NIMEngine.Common
             }
         }
 
-        /// <summary>Parses one bounded JSON token tree without enabling runtime type metadata.</summary>
-        /// <param name="json">The untrusted JSON document.</param>
-        /// <param name="value">Receives the parsed token tree, or <c>null</c> on failure.</param>
-        /// <returns><c>true</c> when the document is bounded and valid.</returns>
-        public static bool TryParseToken(string json, out JToken value)
+        /// <summary>Parses one JSON token tree without enabling runtime type metadata.</summary>
+        /// <param name="Json">The JSON document.</param>
+        /// <param name="Value">Receives the parsed token tree, or <c>null</c> on failure.</param>
+        /// <returns><c>true</c> when the document is valid.</returns>
+        public static bool TryParseToken(string Json, out JToken Value)
         {
-            return TryDeserialize(json, token => token != null, out value);
+            return TryDeserialize(Json, Token => Token != null, out Value);
         }
 
-        /// <summary>Validates one bounded JSON document without exposing its token tree.</summary>
-        /// <param name="json">The untrusted JSON document.</param>
-        /// <returns><c>true</c> when the document is bounded and valid.</returns>
-        public static bool IsValidDocument(string json)
+        /// <summary>Validates one JSON document without exposing its token tree.</summary>
+        /// <param name="Json">The JSON document.</param>
+        /// <returns><c>true</c> when the document is valid.</returns>
+        public static bool IsValidDocument(string Json)
         {
-            JToken value;
-            return TryParseToken(json, out value);
+            JToken Value;
+            return TryParseToken(Json, out Value);
         }
     }
 }

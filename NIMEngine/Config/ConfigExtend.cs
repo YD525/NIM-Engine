@@ -247,7 +247,6 @@ namespace NIMEngine
             return Keys;
         }
     }
-
     public abstract class Engine_Config
     {
         public static EngineConfigJson Config = new EngineConfigJson();
@@ -320,8 +319,8 @@ namespace NIMEngine
         public static void LoadConfig()
         {
             NextCall:
-            string SetFullPath = NIM_Engine.GetFullPath("EngineConfig.data");
-            if (!File.Exists(SetFullPath))
+            string SetPath = NIM_Engine.GetFullPath("EngineConfig.data");
+            if (!File.Exists(SetPath))
             {
                 SetDefaultModel();
                 SaveConfig();
@@ -331,9 +330,7 @@ namespace NIMEngine
             {
                 try
                 {
-                    if (new FileInfo(SetFullPath).Length > JsonPayload.MaximumDocumentBytes)
-                        throw new InvalidDataException("The engine configuration exceeds the JSON size limit.");
-                    var DecryptedBytes = XORDecrypt(File.ReadAllBytes(SetFullPath));
+                    var DecryptedBytes = XORDecrypt(File.ReadAllBytes(SetPath));
                     EngineConfigJson LoadedConfig;
                     if (!JsonPayload.TryDeserialize(
                         Encoding.UTF8.GetString(DecryptedBytes),
