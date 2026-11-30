@@ -18,6 +18,17 @@ using NIMEngine.Translate;
 
 namespace NIMEngine
 {
+    public enum EngineEvent
+    {
+        LoadPlugins,
+        LoadDatabase,
+        LoadEngineData,
+        LoadTranslationHistory,
+        LoadAutocompleteFiles,
+        LoadNodes,
+        LoadLanguages,
+        LoadReaders
+    }
     public class NIM_Engine : ConfigExtend
     {
         //The engine allows the creation of multiple instances of the Translator, each capable of translating its own content, but sharing a single AIMemory. This improves context utilization.
@@ -81,105 +92,105 @@ namespace NIMEngine
 
         public static string PluginVersion = "";
         private static string CurrentPath = "";
-        public static void Init(string StartupPath,Action<int>StepAction = null)
+        public static void Init(string StartupPath,Action<EngineEvent> StepAction = null)
         {
-            CurrentPath = StartupPath;
-
-            StepAction?.Invoke(0);
-            NIM_Engine.LoadConfig();
-
-            PluginVersion = NIMPlugin.Version;
-            NIMPlugin.Init(StartupPath,NIM_Engine.Config.Plugins);
-
-            string DBFilePath = GetFullPath(@"\Engine.db");
-
-            StepAction?.Invoke(1);
-            PluginHub.Instance.Init();//Must be called first, before the first load.
-
-            if (!File.Exists(DBFilePath))
+            StepAction?.Invoke(EngineEvent.LoadPlugins);
             {
-                P_SQLite.CreateDataBase(DBFilePath);
+                CurrentPath = StartupPath;
+                NIM_Engine.LoadConfig();
+                ProxyCenter.UsingProxy();
+            }
+            {
+                NIMPlugin.Init(StartupPath, NIM_Engine.Config.Plugins);
+                PluginHub.Instance.Init();//Must be called first, before the first load.
+                PluginVersion = NIMPlugin.Version;
             }
 
-            LocalDB.OpenSQL(DBFilePath);
-
-            StepAction?.Invoke(2);
-            var DBResults = PluginHub.Instance.Dispatch(0, Engine_Method.InitDatabase);
-            if (DBResults.Executed)
+            StepAction?.Invoke(EngineEvent.LoadDatabase);
             {
-                foreach (var GetPluginResult in DBResults.Results)
+                string DBFilePath = GetFullPath(@"\Engine.db");
+                if (!File.Exists(DBFilePath))
                 {
-                    object[] Payload = GetPluginResult.Value;
-                    if (Payload == null || Payload.Length < 1) continue;
-
-                    try
+                    P_SQLite.CreateDataBase(DBFilePath);
+                }
+                LocalDB.OpenSQL(DBFilePath);
+                var DBResults = PluginHub.Instance.Dispatch(0, Engine_Method.InitDatabase);
+                if (DBResults.Executed)
+                {
+                    foreach (var GetPluginResult in DBResults.Results)
                     {
-                        var DBRef = ((I_Database)Payload[0]);
+                        object[] Payload = GetPluginResult.Value;
+                        if (Payload == null || Payload.Length < 1) continue;
 
-                        if (DBRef.Bind(
-                        new DB_ExecuteQuery(
-                        (SQL) =>
+                        try
                         {
-                            return NIM_Engine.LocalDB.ExecuteQuery(SQL);
-                        }),
-                        new DB_ExecuteNonQuery(
-                        (SQL) =>
-                        {
-                            return NIM_Engine.LocalDB.ExecuteNonQuery(SQL);
-                        }),
-                        new DB_ExecuteScalar(
-                        (SQL) =>
-                        {
-                            return NIM_Engine.LocalDB.ExecuteScalar(SQL);
-                        })))
-                        {
-                            DBRef.OnBound();
+                            var DBRef = ((I_Database)Payload[0]);
+
+                            if (DBRef.Bind(
+                            new DB_ExecuteQuery(
+                            (SQL) =>
+                            {
+                                return NIM_Engine.LocalDB.ExecuteQuery(SQL);
+                            }),
+                            new DB_ExecuteNonQuery(
+                            (SQL) =>
+                            {
+                                return NIM_Engine.LocalDB.ExecuteNonQuery(SQL);
+                            }),
+                            new DB_ExecuteScalar(
+                            (SQL) =>
+                            {
+                                return NIM_Engine.LocalDB.ExecuteScalar(SQL);
+                            })))
+                            {
+                                DBRef.OnBound();
+                            }
                         }
+                        catch { }
                     }
-                    catch { }
                 }
             }
 
-            StepAction?.Invoke(3);
-            AdvancedDictionary.Init();
+            StepAction?.Invoke(EngineEvent.LoadEngineData);
+            {
+                AdvancedDictionary.Init();
+                CloudDBCache.Init();
+                LocalDBCache.Init();
+                HistoryDBCache.Init();
+                FontColorFinder.Init();
+                ChineseVariantMap.Init(); // I'll keep it for now, but plan to remove it in the future. The engine layer shouldn't contain language-specific optimizations. It should function more as a general-purpose orchestration layer. I plan to move this functionality into a NIM plugin.
+                UniqueKeyHelper.Init();
+            }
+            
+            StepAction?.Invoke(EngineEvent.LoadAutocompleteFiles);
+            {
+                WordAutoComplete.DatabaseDirectory = GetFullPath(NIMPlugin.PluginsPath);
+                WordAutoComplete.Init();
+                PluginHub.Instance.Dispatch(0, Engine_Method.LoadTextAutoComplete);
+            }
+           
+            StepAction?.Invoke(EngineEvent.LoadNodes);
+            {
+                PlatformHub.Init(
+                   PluginHub.Instance.Dispatch(0, Engine_Method.LoadNodes)
+                );
 
-            StepAction?.Invoke(5);
-            CloudDBCache.Init();
-            LocalDBCache.Init();
-
-            HistoryDBCache.Init();
-            FontColorFinder.Init();
-
-            StepAction?.Invoke(6);
-            ChineseVariantMap.Init();//<- 111
-
-            StepAction?.Invoke(7);
-            UniqueKeyHelper.Init();
-
-            StepAction?.Invoke(8);
-            ProxyCenter.UsingProxy();
-
-            StepAction?.Invoke(9);
-            WordAutoComplete.DatabaseDirectory = GetFullPath(NIMPlugin.PluginsPath);
-            WordAutoComplete.Init();
-            PluginHub.Instance.Dispatch(0, Engine_Method.LoadTextAutoComplete);
-
-            StepAction?.Invoke(10);
-            PlatformHub.Init(
-                PluginHub.Instance.Dispatch(0, Engine_Method.LoadNodes)
-            );
-
-            StepAction?.Invoke(11);
-            LanguageHub.Init(
-                PluginHub.Instance.Dispatch(0, Engine_Method.LoadLanguages)
-            );
-
-            StepAction?.Invoke(12);
-            P_ModReader.Init(
-                PluginHub.Instance.Dispatch(0, Engine_Method.LoadReaders)
-            );
-
-            ReSetKeyData();
+                ReSetKeyData();
+            }
+           
+            StepAction?.Invoke(EngineEvent.LoadLanguages);
+            {
+                LanguageHub.Init(
+                   PluginHub.Instance.Dispatch(0, Engine_Method.LoadLanguages)
+               );
+            }
+           
+            StepAction?.Invoke(EngineEvent.LoadReaders);
+            {
+                P_ModReader.Init(
+                    PluginHub.Instance.Dispatch(0, Engine_Method.LoadReaders)
+                );
+            }
         }
 
         public static void Vacuum()

@@ -6,32 +6,34 @@ using NIMEngine.Language;
 
 namespace NIMEngine.Engine
 {
-    
-
     public class TextTokenizer
     {
-
         public static HashSet<string> BuildTokenSignature(P_Language Lang,string Text,int MinTokenLength = 2)
         {
             if (string.IsNullOrWhiteSpace(Text))
                 return new HashSet<string>();
 
-            var tokens = TextTokenizer.Tokenize(Lang, Text);
+            var Tokens = TextTokenizer.Tokenize(Lang, Text);
 
-            HashSet<string> result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> Result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var t in tokens)
+            foreach (var Token in Tokens)
             {
-                if (t.Length < MinTokenLength)
+                if (Token.Length < MinTokenLength)
                     continue;
 
-                result.Add(t.ToLowerInvariant());
+                Result.Add(Token.ToLowerInvariant());
             }
 
-            return result;
+            return Result;
         }
 
         public const int MaxGram = 3 + 3;
+        public static readonly char[] Separators =
+        {
+            ' ', '.', ',', '?', '!', ';', ':',
+            '(', ')', '[', ']', '{', '}', '"', '\''
+        };
 
         private static string[] Tokenize(P_Language Lang, string Text)
         {
@@ -45,10 +47,10 @@ namespace NIMEngine.Engine
             if (Lang.IsSpaceDelimitedLanguage())
             {
                 Text = Regex.Replace(Text, "(?<!^)([A-Z])", " $1");
-                var tokens = Text.Split(new[] { ' ', '.', ',', '?', '!', ';', ':', '(', ')', '[', ']', '{', '}', '"', '\'' },
+                var Tokens = Text.Split(Separators,
                     StringSplitOptions.RemoveEmptyEntries);
 
-                return tokens
+                return Tokens
                     .Where(t => t.Length > 1)
                     .Where(t => (LanguageHub.Languages[Lang.Name].GetStopWords()?.Contains(t) == false))
                     .ToArray();
@@ -56,7 +58,7 @@ namespace NIMEngine.Engine
 
             if (!Lang.IsNoSpaceLanguage())
             {
-                return Text.Split(new[] { ' ', '.', ',', '?', '!', ';', ':', '(', ')', '[', ']', '{', '}', '"', '\'' },
+                return Text.Split(Separators,
                     StringSplitOptions.RemoveEmptyEntries)
                     .Where(t => t.Length > 1)
                     .ToArray();
@@ -103,13 +105,13 @@ namespace NIMEngine.Engine
                     if (!IsContinuous)
                         continue;
 
-                    var TokenSb = new System.Text.StringBuilder();
+                    var NStringBuilder = new System.Text.StringBuilder();
                     for (int K = I; K < I + Len; K++)
                     {
-                        TokenSb.Append(SingleTokens[K]);
+                        NStringBuilder.Append(SingleTokens[K]);
                     }
 
-                    string Token = TokenSb.ToString().Replace(" ", "");
+                    string Token = NStringBuilder.ToString().Replace(" ", "");
 
                     if (!string.IsNullOrWhiteSpace(Token) && Token.Length > 1)
                     {
