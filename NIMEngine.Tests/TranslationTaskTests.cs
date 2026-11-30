@@ -158,7 +158,6 @@ namespace NIMEngine.Tests
             Aggregation_Translator core = translator.GetAggregationTranslator();
             core.Container = new P_BucketContainer(translator, new List<BaseUnit>());
             core.Container.Units.AddRange(groups);
-            core.ProcStage = 2;
             return core;
         }
 

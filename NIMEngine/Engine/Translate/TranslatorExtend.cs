@@ -16,7 +16,7 @@ namespace NIMEngine.Translate
         }
         public static void SetLink(this Translator Translator, string Key, P_String Value)
         {
-            lock (Translator.TransDataLocker)
+            lock (Translator.LinkSetLock)
             {
                 var Link = Translator.GetLink();
 
@@ -25,25 +25,22 @@ namespace NIMEngine.Translate
         }
         public static string GetLink(this Translator Translator, string Key)
         {
-            lock (Translator.TransDataLocker)
+            var Link = Translator.GetLink();
+
+            var Result = Link[Key];
+
+            if (Result != null)
             {
-                var Link = Translator.GetLink();
-
-                var Result = Link[Key];
-
-                if (Result != null)
-                {
-                    return Result.String;
-                }
-                else
-                {
-                    return string.Empty;
-                }
+                return Result.String;
+            }
+            else
+            {
+                return string.Empty;
             }
         }
         public static string GetOrAddTranslatorCache(this Translator Translator, string Key)
         {
-            lock (Translator.TransDataLocker)
+            lock (Translator.LinkSetLock)
             {
                 var Link = Translator.GetLink();
                 var GetResult = Link[Key];
@@ -60,14 +57,14 @@ namespace NIMEngine.Translate
         }
         public static void ClearTranslationCache(this Translator Translator)
         {
-            lock (Translator.TransDataLocker)
+            lock (Translator.LinkSetLock)
             {
                 Translator.ClearCache();
             }
         }
         public static void UnifiedSymbols(this Translator Translator)
         {
-            lock (Translator.TransDataLocker)
+            lock (Translator.LinkSetLock)
             {
                 Translator.UnifiedSymbols();
             }

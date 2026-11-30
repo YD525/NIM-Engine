@@ -23,6 +23,7 @@ namespace NIMEngine.Translate
 
         public string AIParam = null;
         public EngineCore Core = new EngineCore();
+
         private Aggregation_Translator AggregationTranslator = null;
         public TranslationPreprocessor Preprocessor = new TranslationPreprocessor();
 
@@ -35,7 +36,7 @@ namespace NIMEngine.Translate
         /// <summary>Gets or sets the execution and cancellation policy.</summary>
         public ITranslationScheduler TranslationScheduler { get; set; }
 
-        public readonly object TransDataLocker = new object();
+        public readonly object LinkSetLock = new object();
 
         private P_Dict<string, P_String> DataLink = new P_Dict<string,P_String>();
         public int MaxTry = 10;
@@ -77,8 +78,6 @@ namespace NIMEngine.Translate
                 {
                     this.AggregationTranslator.Container.Clear();
                 }
-
-                this.AggregationTranslator.ProcStage = 0;
             }
 
             if (AggregationTranslator != null)
@@ -134,7 +133,7 @@ namespace NIMEngine.Translate
         }
         public UnitGroup Translate(BaseUnit Unit, CancellationToken CancelToken, bool CanSleep = true)
         {
-            if (!AggregationTranslator.IsWorking)
+            if (AggregationTranslator.State == TranslationRunState.Running)
             {
                 this.Core.ResetEngineHealth();
             }

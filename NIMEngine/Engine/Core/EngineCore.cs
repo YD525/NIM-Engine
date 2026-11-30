@@ -59,7 +59,7 @@ public class EngineCore
 
             foreach (var Node in EngineNodes)
             {
-                Node.Disabled = false;
+                Node.DisabledByEngine = false;
                 Node.EffectiveWeight = Node.MaxCallCount;
                 Node.CurrentWeight = 0;
             }
@@ -68,7 +68,7 @@ public class EngineCore
 
     private void SyncHealthFromMap_NoLock(EngineNode Node)
     {
-        Node.Disabled = _DisabledPlatforms.TryGetValue(Node.Key, out var Dis) && Dis;
+        Node.DisabledByEngine = _DisabledPlatforms.TryGetValue(Node.Key, out var Dis) && Dis;
     }
 
     internal void PreDeductWeight(EngineNode Node)
@@ -90,7 +90,7 @@ public class EngineCore
             if (Count >= NIMEngine.NIM_Engine.Config.FailThreshold)
             {
                 _DisabledPlatforms[Node.Key] = true;
-                Node.Disabled = true;
+                Node.DisabledByEngine = true;
             }
         }
     }
@@ -171,7 +171,7 @@ public class EngineCore
 
             foreach (var Node in EngineNodes)
             {
-                if (Node.Disabled) continue;
+                if (Node.DisabledByEngine) continue;
 
                 Node.CurrentWeight += Node.EffectiveWeight;
                 Total += Node.EffectiveWeight;
@@ -345,7 +345,7 @@ public class EngineCore
         public int MaxCallCount;
         public int EffectiveWeight;
         public int CurrentWeight;
-        public bool Disabled;
+        public bool DisabledByEngine;
         public int SleepBySec;
 
         public EngineNode(EngineCore Owner, string Name, int Type, int MaxCallCount, string Key) : this(Owner, Name, Type, MaxCallCount, Key, 1) { }

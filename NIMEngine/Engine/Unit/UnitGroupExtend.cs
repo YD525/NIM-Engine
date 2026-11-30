@@ -14,16 +14,13 @@ namespace NIMEngine.Unit
         /// <param name=""></param>
         public static void UpdateLink(this UnitGroup Item,Translator TranslatorRef)
         {
-            lock (TranslatorRef.TransDataLocker)
+            for (int i = 0; i < Item.Units.Count; i++)
             {
-                for (int i = 0; i < Item.Units.Count; i++)
-                {
-                    BaseUnit GetUnit = Item.Units[i];
+                BaseUnit GetUnit = Item.Units[i];
 
-                    var Link = TranslatorRef.GetLink();
+                var Link = TranslatorRef.GetLink();
 
-                    Link[GetUnit.Key] = new P_String(GetUnit.Translated,0);
-                }
+                Link[GetUnit.Key] = new P_String(GetUnit.Translated, 0);
             }
         }
 
@@ -35,45 +32,39 @@ namespace NIMEngine.Unit
         /// <param name="UnitGroups"></param>
         public static void UpdateCloudData(this UnitGroup Item,Translator TranslatorRef,Dictionary<string, UnitSequence> Sequences,List<string>Models)
         {
-            lock (TranslatorRef.TransDataLocker)
+            for (int i = 0; i < Item.Units.Count; i++)
             {
-                for (int i = 0; i < Item.Units.Count; i++)
-                {
-                    var GetUnit = Item.Units[i];
+                var GetUnit = Item.Units[i];
 
-                    NextTry:
-                    try
+                NextTry:
+                try
+                {
+                    if (Sequences[GetUnit.Key].CanUpdateDB)
                     {
-                        if (Sequences[GetUnit.Key].CanUpdateDB)
-                        {
-                            string Source = GetUnit.GetRealOriginal();
-                           
-                            TranslatorRef.SetCloudData(GetUnit.FileUniqueKey,GetUnit.Key, Source, GetUnit.Translated,Models);
-                        }
+                        string Source = GetUnit.GetRealOriginal();
+
+                        TranslatorRef.SetCloudData(GetUnit.FileUniqueKey, GetUnit.Key, Source, GetUnit.Translated, Models);
                     }
-                    catch
-                    {
-                        Thread.Sleep(100);
-                        goto NextTry;
-                    }
+                }
+                catch
+                {
+                    Thread.Sleep(100);
+                    goto NextTry;
                 }
             }
         }
 
         public static void UpdateAIMemory(this UnitGroup Item, Translator TranslatorRef, Dictionary<string, UnitSequence> Sequences)
         {
-            lock (TranslatorRef.TransDataLocker)
+            Item.IsMemoryCreated = true;
+
+            for (int i = 0; i < Item.Units.Count; i++)
             {
-                Item.IsMemoryCreated = true;
+                var GetUnit = Item.Units[i];
 
-                for (int i = 0; i < Item.Units.Count; i++)
+                if (GetUnit.Translated.Trim().Length > 0)
                 {
-                    var GetUnit = Item.Units[i];
-
-                    if (GetUnit.Translated.Trim().Length > 0)
-                    {
-                        AITranslationMemory.Instance.AddTranslation(TranslatorRef.From, TranslatorRef.To, GetUnit.GetRealOriginal(), GetUnit.Translated);
-                    }
+                    AITranslationMemory.Instance.AddTranslation(TranslatorRef.From, TranslatorRef.To, GetUnit.GetRealOriginal(), GetUnit.Translated);
                 }
             }
         }
