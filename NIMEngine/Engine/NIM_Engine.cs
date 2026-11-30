@@ -114,6 +114,9 @@ namespace NIMEngine
                     P_SQLite.CreateDataBase(DBFilePath);
                 }
                 LocalDB.OpenSQL(DBFilePath);
+
+                Vacuum();// Reclaim unused database space and optimize storage.
+
                 var DBResults = PluginHub.Instance.Dispatch(0, Engine_Method.InitDatabase);
                 if (DBResults.Executed)
                 {
