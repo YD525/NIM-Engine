@@ -25,14 +25,14 @@ namespace NIMEngine.Tests
         public void Initialize()
         {
             _previousConfig = NIM_Engine.Config;
-            _previousMemory = NIM_Engine.AIMemory;
+            _previousMemory = AITranslationMemory.Instance;//This is actually ineffective, as it fails to achieve a deep clone.
             _previousStateCallback = EngineEvents.SetBaseUnitStateChangedCallback;
 
             NIM_Engine.Config = new EngineConfigJson
             {
                 PlatformConfigs = new Dictionary<string, PlatformConfig>()
             };
-            NIM_Engine.AIMemory = new AITranslationMemory();
+            AITranslationMemory.Instance = new AITranslationMemory();
             EngineEvents.SetBaseUnitStateChangedCallback = null;
         }
 
@@ -41,7 +41,7 @@ namespace NIMEngine.Tests
         public void Cleanup()
         {
             EngineEvents.SetBaseUnitStateChangedCallback = _previousStateCallback;
-            NIM_Engine.AIMemory = _previousMemory;
+            AITranslationMemory.Instance = _previousMemory;
             NIM_Engine.Config = _previousConfig;
         }
 
