@@ -11,6 +11,29 @@ using static NIMEngine.Engine.P_BucketContainer;
 
 namespace NIMEngine.Translate
 {
+    public enum TranslationStage
+    {
+        Null = 0,
+
+        /// <summary>Bucket creation has started.</summary>
+        CreatingBuckets,
+
+        /// <summary>Bucket creation has completed.</summary>
+        BucketsCreated,
+
+        /// <summary>Regular units are being translated.</summary>
+        TranslatingRegularUnits,
+
+        /// <summary>Book units are being translated.</summary>
+        TranslatingBookUnits,
+
+        /// <summary>The run has entered the finalization phase.</summary>
+        Finalizing,
+
+        /// <summary>Translation has been completed.</summary>
+        TranslationCompleted
+    }
+
     /// <summary>
     /// Describes the observable lifecycle of one batch translation run.
     /// </summary>
@@ -47,21 +70,22 @@ namespace NIMEngine.Translate
         private Task _runTask = Task.CompletedTask;
         private Exception _lastError;
         private TranslationRunState _state = TranslationRunState.Created;
+        private TranslationStage _stage = TranslationStage.Null;
+
         private int _activeWorkerCount;
         private int _runGeneration;
 
         public P_BucketContainer Container = null;
         public ConcurrentQueue<BaseUnit> TranslatedQueue = new ConcurrentQueue<BaseUnit>();
-        public volatile int AutoThreadLimit = 0;
-        public volatile bool SkipWordAnalysis = false;
+     
+  
         public Translator TranslatorRef = null;
 
-
+        
         public readonly object CacheSetGetLock = new object();
+
         public Dictionary<string, string> DequeueCache = new Dictionary<string, string>();
-        public volatile int ProcStage = 0;
-        public volatile bool IsStopped = false;
-        public volatile bool IsWorking = false;
+
         public volatile int BaseTranslatedCount = 0;
         public volatile int TranslatedCount = 0;
 
@@ -90,6 +114,17 @@ namespace NIMEngine.Translate
                 lock (_runLock)
                 {
                     return _state;
+                }
+            }
+        }
+
+        public TranslationStage Stage
+        {
+            get
+            {
+                lock (_runLock)
+                {
+                    return _stage;
                 }
             }
         }
@@ -154,23 +189,17 @@ namespace NIMEngine.Translate
                 throw new ArgumentNullException(nameof(BaseUnits));
             }
 
-            lock (_runLock)
-            {
-                if (ProcStage != 0)
-                {
-                    return false;
-                }
-            }
-
             Close();
+            
             TranslatorRef.SyncTranslatedCount(Addition);
             Container = new P_BucketContainer(TranslatorRef, BaseUnits)
             {
                 CheckLinksEvent = CheckLinksEvent
             };
-            ProcStage = 1;
+
+            _stage = TranslationStage.CreatingBuckets;
             Container.Build();
-            ProcStage = 2;
+            _stage = TranslationStage.BucketsCreated;
 
             if (NIM_Engine.Config.MaxThreadCount <= 0)
             {
@@ -210,7 +239,7 @@ namespace NIMEngine.Translate
                 {
                     return _runTask;
                 }
-                if (Container == null || ProcStage != 2)
+                if (Container == null || _stage == TranslationStage.CreatingBuckets)
                 {
                     throw new InvalidOperationException(
                         "The translation batch must be initialized before it can start.");
@@ -220,8 +249,7 @@ namespace NIMEngine.Translate
                 _pauseGate = new AsyncPauseGate();
                 _lastError = null;
                 _state = TranslationRunState.Running;
-                IsStopped = false;
-                IsWorking = true;
+
                 BaseTranslatedCount = TranslatorRef.CalcTranslatedCount(0);
                 int generation = ++_runGeneration;
                 P_BucketContainer runContainer = Container;
@@ -262,7 +290,7 @@ namespace NIMEngine.Translate
                     return;
                 }
                 _pauseGate.Pause();
-                IsStopped = true;
+
                 _state = TranslationRunState.Paused;
             }
         }
@@ -278,7 +306,7 @@ namespace NIMEngine.Translate
                 {
                     return;
                 }
-                IsStopped = false;
+
                 _state = TranslationRunState.Running;
                 _pauseGate.Resume();
             }
@@ -318,7 +346,7 @@ namespace NIMEngine.Translate
                 }
 
                 _state = TranslationRunState.Cancelling;
-                IsStopped = false;
+
                 _pauseGate.Resume();
                 cancellation = _cancelSource;
                 runTask = _runTask;
@@ -374,9 +402,7 @@ namespace NIMEngine.Translate
                 _pauseGate = new AsyncPauseGate();
                 _state = TranslationRunState.Created;
                 _lastError = null;
-                ProcStage = 0;
-                IsStopped = false;
-                IsWorking = false;
+                _stage = TranslationStage.Null;
             }
 
             try
@@ -410,7 +436,7 @@ namespace NIMEngine.Translate
             CancellationToken cancellationToken = cancellation.Token;
             try
             {
-                if (!TrySetStage(generation, 3))
+                if (!TrySetStage(generation, TranslationStage.TranslatingRegularUnits))
                 {
                     return;
                 }
@@ -424,7 +450,7 @@ namespace NIMEngine.Translate
                     cancellationToken).ConfigureAwait(false);
 
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!TrySetStage(generation, 5))
+                if (!TrySetStage(generation, TranslationStage.TranslatingBookUnits))
                 {
                     return;
                 }
@@ -436,7 +462,7 @@ namespace NIMEngine.Translate
                     cancellationToken).ConfigureAwait(false);
 
                 cancellationToken.ThrowIfCancellationRequested();
-                TrySetStage(generation, 6);
+                TrySetStage(generation, TranslationStage.Finalizing);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -460,9 +486,8 @@ namespace NIMEngine.Translate
                         _state = failure == null
                             ? TranslationRunState.Completed
                             : TranslationRunState.Failed;
-                        IsStopped = false;
-                        IsWorking = false;
-                        ProcStage = 10;
+
+                        _stage = TranslationStage.TranslationCompleted;
                         _cancelSource = null;
                         Interlocked.Exchange(ref _activeWorkerCount, 0);
                     }
@@ -568,7 +593,7 @@ namespace NIMEngine.Translate
             }
         }
 
-        private bool TrySetStage(int generation, int stage)
+        private bool TrySetStage(int generation, TranslationStage stage)
         {
             lock (_runLock)
             {
@@ -576,7 +601,7 @@ namespace NIMEngine.Translate
                 {
                     return false;
                 }
-                ProcStage = stage;
+                _stage = stage;
                 return true;
             }
         }
