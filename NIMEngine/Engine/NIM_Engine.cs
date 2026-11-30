@@ -106,6 +106,8 @@ namespace NIMEngine
                 PluginVersion = NIMPlugin.Version;
             }
 
+            List<I_Database> PluginDBCalls = new List<I_Database>();
+
             StepAction?.Invoke(EngineEvent.LoadDatabase);
             {
                 string DBFilePath = GetFullPath(@"\Engine.db");
@@ -128,7 +130,6 @@ namespace NIMEngine
                         try
                         {
                             var DBRef = ((I_Database)Payload[0]);
-
                             if (DBRef.Bind(
                             new DB_ExecuteQuery(
                             (SQL) =>
@@ -146,7 +147,7 @@ namespace NIMEngine
                                 return NIM_Engine.LocalDB.ExecuteScalar(SQL);
                             })))
                             {
-                                DBRef.OnBound();
+                                PluginDBCalls.Add(DBRef);
                             }
                         }
                         catch { }
@@ -163,6 +164,11 @@ namespace NIMEngine
                 FontColorFinder.Init();
                 ChineseVariantMap.Init(); // I'll keep it for now, but plan to remove it in the future. The engine layer shouldn't contain language-specific optimizations. It should function more as a general-purpose orchestration layer. I plan to move this functionality into a NIM plugin.
                 UniqueKeyHelper.Init();
+
+                foreach (var GetDBCall in PluginDBCalls)
+                {
+                    GetDBCall.OnBound();
+                }
             }
             
             StepAction?.Invoke(EngineEvent.LoadAutocompleteFiles);
