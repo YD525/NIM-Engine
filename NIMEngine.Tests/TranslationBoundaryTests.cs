@@ -44,7 +44,7 @@ namespace NIMEngine.Tests
 
             try
             {
-                TransParam parameters = CreateParameters("first", "Hello");
+                TranslationContext parameters = CreateParameters("first", "Hello");
                 UnitGroup first = await translator.TranslateAsync(parameters, CancellationToken.None);
                 UnitGroup cached = await translator.TranslateAsync(parameters, CancellationToken.None);
 
@@ -84,11 +84,11 @@ namespace NIMEngine.Tests
                 (type.FullName ?? string.Empty).StartsWith("System.Net.Http", StringComparison.Ordinal)));
         }
 
-        private static TransParam CreateParameters(string key, string original)
+        private static TranslationContext CreateParameters(string key, string original)
         {
             var group = new UnitGroup();
             group.Units.Add(new BaseUnit(1, key, "DIALOGUE", original, string.Empty, string.Empty, 100));
-            return new TransParam(group, false, false);
+            return new TranslationContext(group, false, false);
         }
 
         private sealed class InMemoryProvider : ITranslationProvider

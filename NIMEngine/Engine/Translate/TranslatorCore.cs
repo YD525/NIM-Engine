@@ -56,10 +56,6 @@ namespace NIMEngine.Translate
         public volatile bool SkipWordAnalysis = false;
         public Translator TranslatorRef = null;
 
-        /// <summary>
-        /// Retains the legacy field for binary compatibility; task-based runs do not populate it.
-        /// </summary>
-        public P_ThreadPool<UnitGroup> TrdPool = null;
 
         public readonly object CacheSetGetLock = new object();
         public Dictionary<string, string> DequeueCache = new Dictionary<string, string>();
@@ -68,11 +64,6 @@ namespace NIMEngine.Translate
         public volatile bool IsWorking = false;
         public volatile int BaseTranslatedCount = 0;
         public volatile int TranslatedCount = 0;
-
-        /// <summary>
-        /// Retains the legacy field for binary compatibility; task-based runs do not create a main thread.
-        /// </summary>
-        public Thread TransMainTrd = null;
 
         /// <summary>
         /// Creates a batch translation coordinator for a translator.
@@ -386,8 +377,6 @@ namespace NIMEngine.Translate
                 ProcStage = 0;
                 IsStopped = false;
                 IsWorking = false;
-                TrdPool = null;
-                TransMainTrd = null;
             }
 
             try
@@ -551,7 +540,7 @@ namespace NIMEngine.Translate
                 }
 
                 UnitGroup translated = await TranslatorRef.TranslateAsync(
-                    new TransParam(group, isBook, true),
+                    new TranslationContext(group, isBook, true),
                     cancellationToken).ConfigureAwait(false);
                 await pauseGate.WaitAsync(cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();

@@ -19,7 +19,7 @@ namespace NIMEngine.Translate
         /// <param name="from">The source language.</param>
         /// <param name="to">The target language.</param>
         /// <param name="aiParameter">The optional provider-neutral AI instruction.</param>
-        public TranslationRequest(TransParam parameters, P_Language from, P_Language to, string aiParameter)
+        public TranslationRequest(TranslationContext parameters, P_Language from, P_Language to, string aiParameter)
         {
             Parameters = parameters ?? throw new ArgumentNullException(nameof(parameters));
             From = from;
@@ -28,7 +28,7 @@ namespace NIMEngine.Translate
         }
 
         /// <summary>Gets the units and preprocessing options to translate.</summary>
-        public TransParam Parameters { get; }
+        public TranslationContext Parameters { get; }
 
         /// <summary>Gets the source language.</summary>
         public P_Language From { get; }

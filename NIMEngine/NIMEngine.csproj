@@ -79,7 +79,7 @@
     <Compile Include="Engine\ADO\SQLSafeCodec.cs" />
     <Compile Include="Engine\Core\PBucketCore.cs" />
     <Compile Include="Engine\Events\EngineEvents.cs" />
-    <Compile Include="Config\ConfigExtend.cs" />
+    <Compile Include="Config\EngineConfig.cs" />
     <Compile Include="Delegate\DataTransmission.cs" />
     <Compile Include="Engine\Core\BucketContainer.cs" />
     <Compile Include="Engine\Memory\DataGear.cs" />
