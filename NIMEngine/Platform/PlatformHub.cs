@@ -338,7 +338,7 @@ namespace NIMEngine.Platform
                     }
                     else
                     {
-                        PlatformApiKeys KeyData = NIMEngine.NIM_Engine.KeyData.GetData(Name);
+                        PlatformApiKeys KeyData = KeyManage.Instance.GetData(Name);
 
                         if (KeyData.HaveKey())
                         {

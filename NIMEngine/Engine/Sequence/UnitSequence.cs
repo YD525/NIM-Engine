@@ -2,6 +2,7 @@
 using NIMEngine.ADO;
 using NIMEngine.Engine;
 using NIMEngine.Language;
+using NIMEngine.Memory;
 using NIMEngine.P_Delegate;
 using NIMEngine.Translate;
 using NIMEngine.Unit;
@@ -115,7 +116,7 @@ namespace NIMEngine.Sequence
                 //Update AI memory
                 if (Source.Length > 0 && NIM_Engine.Config.ContextEnable)
                 {
-                    NIM_Engine.AIMemory.AddTranslation(From, To, GetUnit.Original, GetCacheStr);
+                    AITranslationMemory.Instance.AddTranslation(From, To, GetUnit.Original, GetCacheStr);
                 }
 
                 Sequences[GetUnit.Key].Data = GetCacheStr;
@@ -141,7 +142,7 @@ namespace NIMEngine.Sequence
 
                     if (Source.Length > 0 && NIM_Engine.Config.ContextEnable)
                     {
-                        NIM_Engine.AIMemory.AddTranslation(From, To, GetUnit.Original, MatchItem.Result);
+                        AITranslationMemory.Instance.AddTranslation(From, To, GetUnit.Original, MatchItem.Result);
                     }
 
                     Sequences[GetUnit.Key].Data = MatchItem.Result;

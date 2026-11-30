@@ -349,6 +349,11 @@ namespace NIMEngine.ADO
             }
         }
 
+        public int Vacuum()
+        {
+            return ExecuteNonQuery("vacuum");
+        }
+
         public void Close()
         {
             lock (_WriteLock)

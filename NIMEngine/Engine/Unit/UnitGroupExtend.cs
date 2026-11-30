@@ -71,8 +71,8 @@ namespace NIMEngine.Unit
                     var GetUnit = Item.Units[i];
 
                     if (GetUnit.Translated.Trim().Length > 0)
-                    { 
-                        NIM_Engine.AIMemory.AddTranslation(TranslatorRef.From, TranslatorRef.To, GetUnit.GetRealOriginal(), GetUnit.Translated);
+                    {
+                        AITranslationMemory.Instance.AddTranslation(TranslatorRef.From, TranslatorRef.To, GetUnit.GetRealOriginal(), GetUnit.Translated);
                     }
                 }
             }

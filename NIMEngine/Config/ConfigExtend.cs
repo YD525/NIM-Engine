@@ -214,10 +214,11 @@ namespace NIMEngine
         /// </summary>
         public string UserCustomAIPrompt { get; set; } = "";
 
-      
+
+        private object EngineConfigLock = new object();
         public string GetPlatformKeysStr(PlatformConfig Config)
         {
-            lock (NIM_Engine.QueryPlatformDataLock)
+            lock (EngineConfigLock)
             {
                 string KeysStr = "";
 
@@ -247,7 +248,7 @@ namespace NIMEngine
         }
     }
 
-    public abstract class ConfigExtend
+    public abstract class Engine_Config
     {
         public static EngineConfigJson Config = new EngineConfigJson();
 

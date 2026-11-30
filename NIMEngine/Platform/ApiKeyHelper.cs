@@ -120,6 +120,8 @@ namespace NIMEngine.Platform
     }
     public class KeyManage
     {
+        public static KeyManage Instance = new KeyManage();
+
         private Dictionary<string, PlatformApiKeys> KeysData = new Dictionary<string, PlatformApiKeys>();
         public static int MaxErrorCount = 10;
         public void Init()
