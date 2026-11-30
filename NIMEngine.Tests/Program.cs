@@ -423,14 +423,18 @@ namespace NIMEngine.Tests
             //    "The Chinese conversion fixture must remain compatible.");
         }
 
+        public const int MaximumDepth = 64;
+        public const int MaximumDocumentBytes = 8 * 1024 * 1024;
+        public const int MaximumDocumentCharacters = MaximumDocumentBytes;
+
         /// <summary>Verifies that provider JSON exceeding the depth limit is rejected.</summary>
         [TestMethod]
         public void RejectsDeeplyNestedJson()
         {
-            string json = new string('[', JsonPayload.MaximumDepth + 1) +
+            string json = new string('[', MaximumDepth + 1) +
                 "0" +
-                new string(']', JsonPayload.MaximumDepth + 1);
-            AssertEqual(
+                new string(']', MaximumDepth + 1);
+                 AssertEqual(
                 false,
                 JsonPayload.IsValidDocument(json),
                 "JSON deeper than the explicit limit must fail deterministically.");
@@ -440,7 +444,7 @@ namespace NIMEngine.Tests
         [TestMethod]
         public void RejectsOversizedJson()
         {
-            string json = "\"" + new string('a', JsonPayload.MaximumDocumentCharacters) + "\"";
+            string json = "\"" + new string('a', MaximumDocumentCharacters) + "\"";
             AssertEqual(
                 false,
                 JsonPayload.IsValidDocument(json),
