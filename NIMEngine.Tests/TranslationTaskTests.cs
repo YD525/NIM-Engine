@@ -25,11 +25,12 @@ namespace NIMEngine.Tests
         [TestInitialize]
         public void Initialize()
         {
-            _previousConfig = NIM_Engine.Clone(NIM_Engine.Config);
+            _previousConfig = NIM_Engine.Config;
             NIM_Engine.Config = new EngineConfigJson
             {
                 MaxThreadCount = 2,
-                PlatformConfigs = new Dictionary<string, PlatformConfig>()
+                PlatformConfigs = new Dictionary<string, PlatformConfig>(),
+                Plugins = new Dictionary<string, bool>()
             };
         }
 

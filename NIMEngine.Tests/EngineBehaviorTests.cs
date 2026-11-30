@@ -24,13 +24,14 @@ namespace NIMEngine.Tests
         [TestInitialize]
         public void Initialize()
         {
-            _previousConfig = NIM_Engine.Clone(NIM_Engine.Config);
-            _previousMemory = AITranslationMemory.Instance.DeepClone();
+            _previousConfig = NIM_Engine.Config;
+            _previousMemory = AITranslationMemory.Instance;
             _previousStateCallback = EngineEvents.SetBaseUnitStateChangedCallback;
 
             NIM_Engine.Config = new EngineConfigJson
             {
-                PlatformConfigs = new Dictionary<string, PlatformConfig>()
+                PlatformConfigs = new Dictionary<string, PlatformConfig>(),
+                Plugins = new Dictionary<string, bool>()
             };
             AITranslationMemory.Instance = new AITranslationMemory();
             EngineEvents.SetBaseUnitStateChangedCallback = null;
