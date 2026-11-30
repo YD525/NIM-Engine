@@ -40,7 +40,7 @@ namespace NIMEngine.Tests
         [TestCleanup]
         public void Cleanup()
         {
-            EngineEvents.SetBaseUnitStateChangedCallback = _previousStateCallback;
+            EngineEvents.SetBaseUnitStateChangedCallback = null;
             AITranslationMemory.Instance = _previousMemory;
             NIM_Engine.Config = _previousConfig;
         }
