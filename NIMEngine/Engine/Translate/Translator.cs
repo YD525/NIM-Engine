@@ -23,7 +23,7 @@ namespace NIMEngine.Translate
 
         public string AIParam = null;
         public EngineCore Core = new EngineCore();
-        private TranslatorCore BatchCore = null;
+        private Aggregation_Translator AggregationTranslator = null;
         public TranslationPreprocessor Preprocessor = new TranslationPreprocessor();
 
         /// <summary>Gets or sets the provider used to translate domain requests.</summary>
@@ -49,9 +49,9 @@ namespace NIMEngine.Translate
         {
             this.ID = ID;
 
-            if (BatchCore == null)
+            if (AggregationTranslator == null)
             {
-                BatchCore = new TranslatorCore(this, ClearCache);
+                AggregationTranslator = new Aggregation_Translator(this, ClearCache);
             }
 
             TranslationProvider = new LegacyTranslationProvider(this);
@@ -69,21 +69,21 @@ namespace NIMEngine.Translate
 
         public void Init(List<BaseUnit> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
         {
-            if (this.BatchCore != null)
+            if (this.AggregationTranslator != null)
             {
-                this.BatchCore.Close();
+                this.AggregationTranslator.Close();
 
-                if (this.BatchCore.Container != null)
+                if (this.AggregationTranslator.Container != null)
                 {
-                    this.BatchCore.Container.Clear();
+                    this.AggregationTranslator.Container.Clear();
                 }
 
-                this.BatchCore.ProcStage = 0;
+                this.AggregationTranslator.ProcStage = 0;
             }
 
-            if (BatchCore != null)
+            if (AggregationTranslator != null)
             {
-                if (!BatchCore.Init(BaseUnits,Addition, CheckLinksEvent))
+                if (!AggregationTranslator.Init(BaseUnits,Addition, CheckLinksEvent))
                 {
                     throw (new Exception("Translator->Attempting to initialize at the wrong stage."));
                 }
@@ -94,9 +94,9 @@ namespace NIMEngine.Translate
             }
         }
 
-        public TranslatorCore GetBatchCore()
+        public Aggregation_Translator GetAggregationTranslator()
         {
-            return this.BatchCore;
+            return this.AggregationTranslator;
         }
 
         public void ClearCache()
@@ -134,7 +134,7 @@ namespace NIMEngine.Translate
         }
         public UnitGroup Translate(BaseUnit Unit, CancellationToken CancelToken, bool CanSleep = true)
         {
-            if (!BatchCore.IsWorking)
+            if (!AggregationTranslator.IsWorking)
             {
                 this.Core.ResetEngineHealth();
             }
@@ -395,7 +395,7 @@ FROM (
 
         public void Close()
         {
-            GetBatchCore()?.Close();
+            GetAggregationTranslator()?.Close();
             GetLink()?.Clear();
             FileUniqueKey = 0;
         }

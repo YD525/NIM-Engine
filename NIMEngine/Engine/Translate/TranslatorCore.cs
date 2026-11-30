@@ -38,7 +38,7 @@ namespace NIMEngine.Translate
     /// <summary>
     /// Coordinates batch translation through task-based workers and cooperative lifecycle controls.
     /// </summary>
-    public class TranslatorCore
+    public class Aggregation_Translator
     {
         private static readonly TimeSpan DefaultCancellationTimeout = TimeSpan.FromSeconds(5);
         private readonly object _runLock = new object();
@@ -71,7 +71,7 @@ namespace NIMEngine.Translate
         /// <param name="SetTranslator">The translator that executes each bucket.</param>
         /// <param name="ClearCache">Whether to clear the translator link cache before initialization.</param>
         /// <exception cref="ArgumentNullException"><paramref name="SetTranslator"/> is <c>null</c>.</exception>
-        public TranslatorCore(Translator SetTranslator, bool ClearCache = false)
+        public Aggregation_Translator(Translator SetTranslator, bool ClearCache = false)
         {
             TranslatorRef = SetTranslator ?? throw new ArgumentNullException(nameof(SetTranslator));
             if (ClearCache)

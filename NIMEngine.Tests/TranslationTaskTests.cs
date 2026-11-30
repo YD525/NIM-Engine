@@ -50,7 +50,7 @@ namespace NIMEngine.Tests
         {
             NIM_Engine.Config.MaxThreadCount = 1;
             var provider = new PausingProvider();
-            TranslatorCore core = CreateCore(provider, CreateGroup("first"), CreateGroup("second"));
+            Aggregation_Translator core = CreateCore(provider, CreateGroup("first"), CreateGroup("second"));
 
             Task run = core.StartAsync();
             await AwaitWithinAsync(provider.FirstStarted.Task);
@@ -79,7 +79,7 @@ namespace NIMEngine.Tests
         public async Task CancelsWithinBoundAndLeavesQueuesConsistentAsync()
         {
             var provider = new CancellingProvider();
-            TranslatorCore core = CreateCore(provider, CreateGroup("cancelled"));
+            Aggregation_Translator core = CreateCore(provider, CreateGroup("cancelled"));
 
             Task run = core.StartAsync();
             await AwaitWithinAsync(provider.Started.Task);
@@ -106,7 +106,7 @@ namespace NIMEngine.Tests
         public async Task ExposesProviderFailureSeparatelyFromCancellationAsync()
         {
             var failure = new InvalidOperationException("provider failed");
-            TranslatorCore core = CreateCore(new FailingProvider(failure), CreateGroup("failed"));
+            Aggregation_Translator core = CreateCore(new FailingProvider(failure), CreateGroup("failed"));
 
             InvalidOperationException observed = null;
             try
@@ -131,8 +131,8 @@ namespace NIMEngine.Tests
         public async Task ExecutesIndependentRunsInParallelAsync()
         {
             var provider = new ParallelProvider();
-            TranslatorCore first = CreateCore(provider, CreateGroup("parallel-first"));
-            TranslatorCore second = CreateCore(provider, CreateGroup("parallel-second"));
+            Aggregation_Translator first = CreateCore(provider, CreateGroup("parallel-first"));
+            Aggregation_Translator second = CreateCore(provider, CreateGroup("parallel-second"));
 
             Task firstRun = first.StartAsync();
             Task secondRun = second.StartAsync();
@@ -148,14 +148,14 @@ namespace NIMEngine.Tests
             Assert.AreEqual(1, second.TranslatedQueue.Count);
         }
 
-        private static TranslatorCore CreateCore(ITranslationProvider provider, params UnitGroup[] groups)
+        private static Aggregation_Translator CreateCore(ITranslationProvider provider, params UnitGroup[] groups)
         {
             var translator = new Translator("task-test", new P_Language("en", "English"), new P_Language("de", "German"), false)
             {
                 TranslationProvider = provider,
                 TranslationScheduler = new SequentialTranslationScheduler()
             };
-            TranslatorCore core = translator.GetBatchCore();
+            Aggregation_Translator core = translator.GetAggregationTranslator();
             core.Container = new P_BucketContainer(translator, new List<BaseUnit>());
             core.Container.Units.AddRange(groups);
             core.ProcStage = 2;
