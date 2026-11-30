@@ -351,31 +351,5 @@ namespace NIMEngine
                 }
             }
         }
-
-        /// <summary>
-        /// Creates a deep copy of an object through JSON serialization and deserialization.
-        /// WARNING: This operation has significant performance overhead. 
-        /// Use only when an independent copy is required. Avoid frequent or unnecessary calls.
-        /// </summary>
-        public static T Clone<T>(T Any) where T : class
-        {
-            if (Any == null)
-                return null;
-
-            string Json = JsonConvert.SerializeObject(Any);
-
-            T Clone;
-
-            if (!JsonPayload.TryDeserialize(
-                Json,
-                value => value != null,
-                out Clone))
-            {
-                throw new InvalidOperationException(
-                    "Failed to clone " + typeof(T).Name + ".");
-            }
-
-            return Clone;
-        }
     }
 }

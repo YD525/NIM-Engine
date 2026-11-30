@@ -24,10 +24,11 @@ namespace NIMEngine.Tests
         [TestMethod]
         public async Task TranslatorFacadeUsesInjectedProviderStoreAndSchedulerAsync()
         {
-            EngineConfigJson previousConfig = NIM_Engine.Clone(NIM_Engine.Config);
+            EngineConfigJson previousConfig = NIM_Engine.Config;
             NIM_Engine.Config = new EngineConfigJson
             {
-                PlatformConfigs = new Dictionary<string, PlatformConfig>()
+                PlatformConfigs = new Dictionary<string, PlatformConfig>(),
+                Plugins = new Dictionary<string, bool>()
             };
             var provider = new InMemoryProvider();
             var store = new InMemoryStore();
