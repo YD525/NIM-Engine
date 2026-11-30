@@ -25,7 +25,7 @@ namespace NIMEngine.Tests
         [TestInitialize]
         public void Initialize()
         {
-            _previousConfig = NIM_Engine.Config;
+            _previousConfig = NIM_Engine.Clone(NIM_Engine.Config);
             NIM_Engine.Config = new EngineConfigJson
             {
                 MaxThreadCount = 2,

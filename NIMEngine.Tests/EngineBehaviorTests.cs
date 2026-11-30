@@ -18,7 +18,7 @@ namespace NIMEngine.Tests
     {
         private EngineConfigJson _previousConfig;
         private AITranslationMemory _previousMemory;
-        private EngineEvents.OnUnitStateChanged _stateCallback;
+        private EngineEvents.OnUnitStateChanged _previousStateCallback;
 
         /// <summary>Isolates process-wide engine collaborators before each test.</summary>
         [TestInitialize]
@@ -26,7 +26,7 @@ namespace NIMEngine.Tests
         {
             _previousConfig = NIM_Engine.Clone(NIM_Engine.Config);
             _previousMemory = AITranslationMemory.Instance.DeepClone();
-            _stateCallback = EngineEvents.SetBaseUnitStateChangedCallback;
+            _previousStateCallback = EngineEvents.SetBaseUnitStateChangedCallback;
 
             NIM_Engine.Config = new EngineConfigJson
             {
@@ -40,7 +40,7 @@ namespace NIMEngine.Tests
         [TestCleanup]
         public void Cleanup()
         {
-            _stateCallback = null;
+            EngineEvents.SetBaseUnitStateChangedCallback = _previousStateCallback;
             AITranslationMemory.Instance = _previousMemory;
             NIM_Engine.Config = _previousConfig;
         }
