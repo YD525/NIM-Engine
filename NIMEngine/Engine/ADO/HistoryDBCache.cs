@@ -31,7 +31,7 @@ namespace NIMEngine.Engine.ADO
 
             this.IsCurrent = P_Convert.ObjToInt(IsCurrent);
 
-            this.Time = TimeHelper.TimestampToDateTime(P_Convert.ObjToLong(Time));
+            this.Time = P_Convert.TimestampToDateTime(P_Convert.ObjToLong(Time));
 
             this.RangeID = P_Convert.ObjToStr(RangeID);
         }
@@ -298,7 +298,7 @@ namespace NIMEngine.Engine.ADO
                 SQLiteBuilder.Parameter("@Key", Item.Key),
                 SQLiteBuilder.Parameter("@To", Item.To),
                 SQLiteBuilder.Parameter("@CurrentText", SQLSafeCodec.Encode(Item.CurrentText)),
-                SQLiteBuilder.Parameter("@Time", TimeHelper.DateTimeToTimestamp(Item.Time)),
+                SQLiteBuilder.Parameter("@Time", P_Convert.DateTimeToTimestamp(Item.Time)),
                 SQLiteBuilder.Parameter("@RangeId", Item.RangeID)));
             return Rowid;
         }

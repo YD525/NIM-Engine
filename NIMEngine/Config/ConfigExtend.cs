@@ -333,7 +333,7 @@ namespace NIMEngine
                 {
                     var DecryptedBytes = XORDecrypt(File.ReadAllBytes(SetPath));
                     EngineConfigJson LoadedConfig;
-                    if (!JsonPayload.TryDeserialize(
+                    if (!NIM_Plugin.Json.JsonPayload.TryDeserialize(
                         Encoding.UTF8.GetString(DecryptedBytes),
                         value => value != null,
                         out LoadedConfig))

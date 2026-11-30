@@ -272,7 +272,7 @@ namespace NIMEngine.Language
         /// <returns><c>true</c> when the provider reports success with non-empty converted text.</returns>
         internal static bool TryParseResponse(string Json, out ZHConvertReturnJson Result)
         {
-            return JsonPayload.TryDeserialize(
+            return NIM_Plugin.Json.JsonPayload.TryDeserialize(
                 Json,
                 Value => Value != null &&
                     Value.code == 0 &&
