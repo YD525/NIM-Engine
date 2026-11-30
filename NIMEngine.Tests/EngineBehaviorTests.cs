@@ -24,7 +24,7 @@ namespace NIMEngine.Tests
         [TestInitialize]
         public void Initialize()
         {
-            _previousConfig = NIM_Engine.Config;
+            _previousConfig = NIM_Engine.Clone(NIM_Engine.Config);
             _previousMemory = AITranslationMemory.Instance.DeepClone();
             _previousStateCallback = EngineEvents.SetBaseUnitStateChangedCallback;
 
