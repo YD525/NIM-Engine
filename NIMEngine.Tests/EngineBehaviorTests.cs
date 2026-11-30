@@ -25,7 +25,7 @@ namespace NIMEngine.Tests
         public void Initialize()
         {
             _previousConfig = NIM_Engine.Config;
-            _previousMemory = AITranslationMemory.Instance;//This is actually ineffective, as it fails to achieve a deep clone.
+            _previousMemory = AITranslationMemory.Instance.DeepClone();
             _previousStateCallback = EngineEvents.SetBaseUnitStateChangedCallback;
 
             NIM_Engine.Config = new EngineConfigJson

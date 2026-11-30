@@ -25,6 +25,37 @@ namespace NIMEngine.Memory
 
         public static char[] LP = Enumerable.Range('A', 26).Select(c => (char)c).ToArray();
 
+        public AITranslationMemory DeepClone()
+        {
+            AITranslationMemory Clone = new AITranslationMemory();
+
+            lock (Locker)
+            {
+                // Clone TranslationMemory
+                foreach (var Target in _TranslationMemory)
+                {
+                    Clone._TranslationMemory[Target.Key] =
+                        new Dictionary<string, string>(Target.Value);
+                }
+
+                // Clone WordIndex
+                foreach (var Target in _WordIndex)
+                {
+                    Dictionary<string, HashSet<string>> Index =
+                        new Dictionary<string, HashSet<string>>();
+
+                    foreach (var Word in Target.Value)
+                    {
+                        Index[Word.Key] = new HashSet<string>(Word.Value);
+                    }
+
+                    Clone._WordIndex[Target.Key] = Index;
+                }
+            }
+
+            return Clone;
+        }
+
         public void Clear()
         {
             lock (Locker)
