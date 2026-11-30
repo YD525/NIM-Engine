@@ -177,7 +177,7 @@ namespace NIMEngine.Translate
             return pipeline.TranslateAsync(request, cancellationToken);
         }
 
-        internal UnitGroup AggregatedTranslate(TranslationContext Params, CancellationToken CancelToken,ref List<string>Models)
+        internal UnitGroup TranslateSingle(TranslationContext Params, CancellationToken CancelToken,ref List<string>Models)
         {
             if (this.From == this.To)
             {
@@ -324,7 +324,6 @@ namespace NIMEngine.Translate
             {
                 string UseModel = "";
                 Models = new List<string>();
-
 
                 var Result = Core.CallOnce(CancelToken, this,
                     Params.Preprocessor, SetUnitGroup, From, To, AIParam, Params.CanSleep, true, true,ref UseModel);
