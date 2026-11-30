@@ -164,7 +164,7 @@ namespace NIMEngine.Translate
 
         public static void SyncTranslatedCount(this Translator Translator,int Addition)
         {
-            Translator.GetBatchCore().TranslatedCount = Translator.CalcTranslatedCount(Addition);
+            Translator.GetAggregationTranslator().TranslatedCount = Translator.CalcTranslatedCount(Addition);
         }
         public static bool SetCloudData(this Translator Translator,int FileUniqueKey, string Key, string SourceText, string TransText,List<string>Models)
         {
