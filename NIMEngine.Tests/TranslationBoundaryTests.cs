@@ -28,7 +28,6 @@ namespace NIMEngine.Tests
             NIM_Engine.Config = new EngineConfigJson
             {
                 PlatformConfigs = new Dictionary<string, PlatformConfig>(),
-                Plugins = new Dictionary<string, bool>()
             };
             var provider = new InMemoryProvider();
             var store = new InMemoryStore();

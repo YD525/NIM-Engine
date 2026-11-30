@@ -31,8 +31,8 @@ namespace NIMEngine.Tests
             NIM_Engine.Config = new EngineConfigJson
             {
                 PlatformConfigs = new Dictionary<string, PlatformConfig>(),
-                Plugins = new Dictionary<string, bool>()
             };
+
             AITranslationMemory.Instance = new AITranslationMemory();
             EngineEvents.SetBaseUnitStateChangedCallback = null;
         }
