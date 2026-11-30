@@ -436,7 +436,7 @@ namespace NIMEngine.Tests
                 new string(']', MaximumDepth + 1);
                  AssertEqual(
                 false,
-                JsonPayload.IsValidDocument(json),
+                NIM_Plugin.Json.JsonPayload.IsValidDocument(json),
                 "JSON deeper than the explicit limit must fail deterministically.");
         }
 
@@ -447,7 +447,7 @@ namespace NIMEngine.Tests
             string json = "\"" + new string('a', MaximumDocumentCharacters) + "\"";
             AssertEqual(
                 false,
-                JsonPayload.IsValidDocument(json),
+                NIM_Plugin.Json.JsonPayload.IsValidDocument(json),
                 "JSON larger than the document limit must fail before parsing.");
         }
 
@@ -457,7 +457,7 @@ namespace NIMEngine.Tests
         {
             AssertEqual(
                 false,
-                JsonPayload.IsValidDocument("{not-json"),
+                NIM_Plugin.Json.JsonPayload.IsValidDocument("{not-json"),
                 "Malformed JSON must fail without reaching a provider DTO.");
         }
 

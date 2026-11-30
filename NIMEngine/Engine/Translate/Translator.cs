@@ -58,11 +58,8 @@ namespace NIMEngine.Translate
             TranslationStore = new NullTranslationStore();
             TranslationScheduler = new SequentialTranslationScheduler();
 
-            if (AITranslationMemory.Instance.OptimizeToken(this))
-            {
-                this.From = SetFrom;
-                this.To = SetTo;
-            }
+            this.From = SetFrom;
+            this.To = SetTo;
         }
 
         public UnitGroup ToUnitGroup(BaseUnit Unit)
@@ -151,7 +148,7 @@ namespace NIMEngine.Translate
 
             UnitGroup SetGroup = ToUnitGroup(Unit);
 
-            return Translate(new TransParam(SetGroup, IsBook, CanSleep), CancelToken);
+            return Translate(new TranslationContext(SetGroup, IsBook, CanSleep), CancelToken);
         }
         /// <summary>
         /// Translates a parameter set through the configured provider, store, and scheduler.
@@ -159,7 +156,7 @@ namespace NIMEngine.Translate
         /// <param name="Params">The units and preprocessing options to translate.</param>
         /// <param name="CancelToken">The token that cancels the translation.</param>
         /// <returns>The translated unit group.</returns>
-        public UnitGroup Translate(TransParam Params, CancellationToken CancelToken)
+        public UnitGroup Translate(TranslationContext Params, CancellationToken CancelToken)
         {
             return TranslateAsync(Params, CancelToken).GetAwaiter().GetResult();
         }
@@ -170,7 +167,7 @@ namespace NIMEngine.Translate
         /// <param name="parameters">The units and preprocessing options to translate.</param>
         /// <param name="cancellationToken">The token that cancels the translation.</param>
         /// <returns>A task containing the translated unit group.</returns>
-        public Task<UnitGroup> TranslateAsync(TransParam parameters, CancellationToken cancellationToken)
+        public Task<UnitGroup> TranslateAsync(TranslationContext parameters, CancellationToken cancellationToken)
         {
             var request = new TranslationRequest(parameters, From, To, AIParam);
             var pipeline = new TranslationPipeline(
@@ -180,7 +177,7 @@ namespace NIMEngine.Translate
             return pipeline.TranslateAsync(request, cancellationToken);
         }
 
-        internal UnitGroup TranslateCore(TransParam Params, CancellationToken CancelToken,ref List<string>Models)
+        internal UnitGroup AggregatedTranslate(TranslationContext Params, CancellationToken CancelToken,ref List<string>Models)
         {
             if (this.From == this.To)
             {
@@ -410,7 +407,7 @@ FROM (
     }
 
 
-    public class TransParam
+    public class TranslationContext
     {
         public bool CanSleep; //A thread can be suspended for a certain period of time.
         public bool IsBook;//Book type requires special handling.
@@ -418,7 +415,7 @@ FROM (
         public P_Game GameType = P_Game.Null;//Specify the game type; currently, this feature is only for identification.
         public UnitGroup Data;//Data that needs to be translated.
 
-        public TransParam(UnitGroup Data, bool IsBook, bool CanSleep, TranslationPreprocessor SetPreprocessor = null, P_Game GameType = P_Game.Null)
+        public TranslationContext(UnitGroup Data, bool IsBook, bool CanSleep, TranslationPreprocessor SetPreprocessor = null, P_Game GameType = P_Game.Null)
         {
             this.CanSleep = CanSleep;
             this.IsBook = IsBook;
