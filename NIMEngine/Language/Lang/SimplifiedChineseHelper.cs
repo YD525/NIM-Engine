@@ -139,20 +139,21 @@ namespace NIMEngine.Language
                 Score = Math.Min(Score, MaxFailScore);
             }
 
-            // ---- DB-backed variant signal ----
-            // CheckLangType returns Traditional when RamWords or MatchType=0 DB hits;
-            // returns Simplified when CJK present but no traditional hit.
-            ZHType VariantType = ChineseVariantMap.CheckLangType(Input);
-            if (VariantType == ZHType.Simplified)
+            bool? HasTraditionalByPlugin = null;
+
+            if (bool.TryParse(NIM_Engine.InvokePluginMethod("IsTraditionalChinese", new object[1] { Input }), out bool IsTraditional))
             {
-                // Explicit simplified verdict from the DB layer: extra weight,
-                // symmetric with TraditionalChineseHelper's DbHitBonus.
-                Score = Math.Max(Score, VariantSignalScore) + DbHitBonus;
-            }
-            else if (VariantType == ZHType.Traditional)
-            {
-                // DB/RamWords hit traditional characters: cap below PassScore.
-                Score = Math.Min(Score, MaxFailScore);
+                if (IsTraditional)
+                {
+                    Score = Math.Min(Score, MaxFailScore);
+                    HasTraditionalByPlugin = true;
+                }
+                else
+                {
+                    Score = Math.Max(Score, VariantSignalScore) + DbHitBonus;
+                    HasTraditionalByPlugin = false;
+                }
+
             }
 
             // Japanese / Korean negative signal
@@ -166,8 +167,15 @@ namespace NIMEngine.Language
                 Score = Math.Max(Score, PassScore) + KeywordBonus * KeywordHits;
 
             // Final caps: traditional-only or kana/hangul keep score below PassScore
-            if (!HasSimplified && HasTraditional && VariantType != ZHType.Simplified)
+            if (!HasSimplified && HasTraditional && HasTraditionalByPlugin == true)
+            {
                 Score = Math.Min(Score, MaxFailScore);
+            }
+            else
+            if (!HasSimplified && HasTraditional && HasTraditionalByPlugin == null)
+            {
+                Score = Math.Min(Score, MaxFailScore);
+            }
 
             if (JapaneseKanaRegex.IsMatch(Input) || KoreanHangulRegex.IsMatch(Input))
                 Score = Math.Min(Score, MaxFailScore);
