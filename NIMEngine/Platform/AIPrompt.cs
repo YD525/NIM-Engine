@@ -25,8 +25,7 @@ public class AIPrompt
         // Role & Core Rules
 
         string RoleRules = "You are a professional translation AI.\n" +
-                   $"Translate ONLY the inner text of each {Tag} element.\n" +
-                   "\n";
+                   $"Translate ONLY the inner text of each {Tag} element.\n";
 
         if (HasEmotion)
         {
