@@ -377,28 +377,6 @@ namespace NIMEngine.Unit
             return true;
         }
 
-        /// <summary>
-        /// Writes results back to the parent list.
-        /// PassUnits skips units with an empty Original, so its indices do NOT line up
-        /// with ParentRef. Copy by position from Units instead, which is index-aligned
-        /// with ParentRef. The parameter is kept for call-site compatibility.
-        /// </summary>
-        public void Apply(List<BaseUnit> PassUnits)
-        {
-            int Count = Math.Min(ParentRef.Count, Units.Count);
-
-            for (int i = 0; i < Count; i++)
-            {
-                if (ReferenceEquals(ParentRef[i], Units[i]))
-                    continue;
-
-                if (Units[i].Translated.Length > 0)
-                {
-                    ParentRef[i].Translated = Units[i].Translated;
-                }
-            }
-        }
-
         public ConfirmPasser AnalysisContent(string Content)
         {
             ConfirmPasser WaitConfirm = this;
