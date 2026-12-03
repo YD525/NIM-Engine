@@ -71,7 +71,7 @@ namespace NIMEngine.Language
             if (!LanguageHub.Languages.TryGetValue(Best.Key, out var SetLang))
                 return null;
 
-            if (Best.Value >= SetLang.PassScore)
+            if (Best.Value > 0)
             {
                 return new P_Language(SetLang.Code, SetLang.LanguageName);
             }
@@ -88,15 +88,23 @@ namespace NIMEngine.Language
         {
             foreach (var Key in LanguageHub.SupportedNames)
             {
-                double P = LanguageHub.Languages[Key].GetProbability(Text);
+                double AutoValue = 0.2;
 
-                if (Scores.ContainsKey(Key))
+                if (Key == "English")
                 {
-                    Scores[Key] += P;
+                    AutoValue = 0.1;
                 }
-                else
+
+                if (LanguageHub.Languages[Key].IsProbablyMatch(Text))
                 {
-                    Scores[Key] = P;
+                    if (Scores.ContainsKey(Key))
+                    {
+                        Scores[Key] += AutoValue;
+                    }
+                    else
+                    {
+                        Scores[Key] = AutoValue;
+                    }
                 }
             }
         }
@@ -131,13 +139,26 @@ namespace NIMEngine.Language
             {
                 foreach (var Key in new HashSet<string>(LanguageHub.SupportedNames))
                 {
+                    double AutoValue = 0.2;
+
+                    if (Key == "English")
+                    {
+                        AutoValue = 0.1;
+                    }
+
                     if (Scores.ContainsKey(Key))
                     {
-                        Scores[Key] += LanguageHub.Languages[Key].GetProbability(Str);
+                        if (LanguageHub.Languages[Key].IsProbablyMatch(Str))
+                        {
+                            Scores[Key] += AutoValue;
+                        }
                     }
                     else
                     {
-                        Scores[Key] = LanguageHub.Languages[Key].GetProbability(Str);
+                        if (LanguageHub.Languages[Key].IsProbablyMatch(Str))
+                        {
+                            Scores[Key] = AutoValue;
+                        }
                     }
                 }
             }
@@ -149,13 +170,26 @@ namespace NIMEngine.Language
                     {
                         foreach (var Key in new HashSet<string>(LanguageHub.SupportedNames))
                         {
+                            double AutoValue = 0.2;
+
+                            if (Key == "English")
+                            {
+                                AutoValue = 0.1;
+                            }
+
                             if (Scores.ContainsKey(Key))
                             {
-                                Scores[Key] += LanguageHub.Languages[Key].GetProbability(GetLine);
+                                if (LanguageHub.Languages[Key].IsProbablyMatch(GetLine))
+                                {
+                                    Scores[Key] += AutoValue;
+                                }
                             }
                             else
                             {
-                                Scores[Key] = LanguageHub.Languages[Key].GetProbability(GetLine);
+                                if (LanguageHub.Languages[Key].IsProbablyMatch(GetLine))
+                                {
+                                    Scores[Key] = AutoValue;
+                                }
                             }
                         }
                     }
@@ -168,7 +202,7 @@ namespace NIMEngine.Language
 
             var SetLang = LanguageHub.Languages[Best.Key];
 
-            if (Best.Value >= SetLang.PassScore)
+            if (Best.Value > 0)
             {
                 return new P_Language(SetLang.Code, SetLang.LanguageName);
             }
