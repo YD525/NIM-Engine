@@ -40,7 +40,7 @@ public class AIPrompt
             "Your primary task is to translate untranslated content only. Items already marked with `data-status='translated'` are reference context, not translation tasks.";
         }
 
-        RoleRules += "\n" + $"The {Tag} tags must correspond exactly to the original text; translate as many tags as there are in the original text." + "\n";
+        RoleRules += "\n" + $"The {Tag} tags must correspond exactly to the original text;" + "\n";
 
         Prompt.AppendLine(RoleRules);
 
