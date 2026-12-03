@@ -30,7 +30,7 @@ namespace NIMEngine
     }
     public class NIM_Engine : Engine_Config
     {
-        public static string Version = "3.3.9.5";
+        public static string Version = "3.3.9.6";
 
         /// <summary>
         /// Instance of the local SQLite database helper.
@@ -101,13 +101,6 @@ namespace NIMEngine
                 }
             }
             
-            StepAction?.Invoke(EngineEvent.LoadAutocompleteFiles);
-            {
-                WordAutoComplete.DatabaseDirectory = GetFullPath(NIMPlugin.PluginsPath);
-                WordAutoComplete.Init();
-                PluginHub.Instance.Dispatch(0, Engine_Method.LoadTextAutoComplete);
-            }
-           
             StepAction?.Invoke(EngineEvent.LoadNodes);
             {
                 PlatformHub.Init(
@@ -125,7 +118,14 @@ namespace NIMEngine
 
                 PluginApi.FindLanguageByNameHandler += LanguageHub.GetI_Lang;
             }
-           
+
+            StepAction?.Invoke(EngineEvent.LoadAutocompleteFiles);
+            {
+                WordAutoComplete.DatabaseDirectory = GetFullPath(NIMPlugin.PluginsPath);
+                WordAutoComplete.Init();
+                PluginHub.Instance.Dispatch(0, Engine_Method.LoadTextAutoComplete);
+            }
+
             StepAction?.Invoke(EngineEvent.LoadReaders);
             {
                 P_ModReader.Init(
