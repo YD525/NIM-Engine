@@ -100,21 +100,6 @@ namespace NIMEngine
                     }
                 }
             }
-
-            StepAction?.Invoke(EngineEvent.LoadEngineData);
-            {
-                AdvancedDictionary.Init();
-                CloudDBCache.Init();
-                LocalDBCache.Init();
-                HistoryDBCache.Init();
-                FontColorFinder.Init();
-                UniqueKeyHelper.Init();
-
-                foreach (var GetDBCall in PluginDBCalls)
-                {
-                    GetDBCall.OnBound();
-                }
-            }
             
             StepAction?.Invoke(EngineEvent.LoadAutocompleteFiles);
             {
@@ -136,7 +121,9 @@ namespace NIMEngine
             {
                 LanguageHub.Init(
                    PluginHub.Instance.Dispatch(0, Engine_Method.LoadLanguages)
-               );
+                );
+
+                PluginApi.FindLanguageByNameHandler += LanguageHub.GetI_Lang;
             }
            
             StepAction?.Invoke(EngineEvent.LoadReaders);
@@ -144,6 +131,21 @@ namespace NIMEngine
                 P_ModReader.Init(
                     PluginHub.Instance.Dispatch(0, Engine_Method.LoadReaders)
                 );
+            }
+
+            StepAction?.Invoke(EngineEvent.LoadEngineData);
+            {
+                AdvancedDictionary.Init();
+                CloudDBCache.Init();
+                LocalDBCache.Init();
+                HistoryDBCache.Init();
+                FontColorFinder.Init();
+                UniqueKeyHelper.Init();
+
+                foreach (var GetDBCall in PluginDBCalls)
+                {
+                    GetDBCall.OnBound();
+                }
             }
         }
 
