@@ -11,7 +11,7 @@ namespace NIMEngine.Platform
     {
         public static WebProxy CurrentProxy = null;
 
-        public static void UsingProxy()
+        public static void SetProxy()
         {
             if (!string.IsNullOrWhiteSpace(NIM_Engine.Config.ProxyUrl))
             {

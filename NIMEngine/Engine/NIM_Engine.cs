@@ -45,7 +45,7 @@ namespace NIMEngine
             StepAction?.Invoke(EngineEvent.LoadPlugins);
             {          
                 NIM_Engine.LoadConfig();
-                ProxyCenter.UsingProxy();
+                ProxyCenter.SetProxy();
             }
             {
                 NIMPlugin.Init(StartupPath, NIM_Engine.Config.Plugins);
