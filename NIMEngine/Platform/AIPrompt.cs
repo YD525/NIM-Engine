@@ -20,14 +20,12 @@ public class AIPrompt
 
         Prompt.AppendLine($"<!-- Request ID: {DateTime.UtcNow.Ticks.GetHashCode().ToString().Replace("-", "_")} -->");
 
-        string Tag = HasEmotion ? "`<li data-unit-id='*' data-emotion='*'>...</li>`" : "`<li data-unit-id='*'>...</li>`";
+        string Tag = HasEmotion ? "`<li id='*' data-emotion='*'>...</li>`" : "`<li id='*'>...</li>`";
 
         // Role & Core Rules
 
         string RoleRules = "You are a professional translation AI.\n" +
-                   $"Translate ONLY the inner text of each {Tag} element.\n" +
-                   "\n" +
-                   "The 'data-unit-id' is used to associate and update data. Do not modify or delete the primary key, as this will cause the update to fail or result in incorrect content.";
+                   $"Translate ONLY the inner text of each {Tag} element.\n";
 
         if (HasEmotion)
         {
