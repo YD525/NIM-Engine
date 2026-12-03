@@ -193,7 +193,7 @@ namespace NIMEngine.Game
             return Result;
         }
 
-        public static P_ModReaderLoadResult Read(string SetPath,int FileUniqueKey, ref P_ModContent ContentRef)
+        public static P_ModReaderLoadResult Read(string SetPath,ref P_ModContent ContentRef)
         {
             if (string.IsNullOrEmpty(SetPath)) return new P_ModReaderLoadResult();
 
