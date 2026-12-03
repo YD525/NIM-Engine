@@ -51,8 +51,9 @@
     <ErrorReport>prompt</ErrorReport>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="NIM-Plugin">
-      <HintPath>..\..\NIM-Plugin\NIM-Plugin\bin\x64\Debug\NIM-Plugin.dll</HintPath>
+    <Reference Include="NIM-Plugin, Version=1.0.0.0, Culture=neutral, processorArchitecture=AMD64">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\NIM-Plugin\NIM-Plugin\bin\x64\Release\NIM-Plugin.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.ComponentModel.DataAnnotations" />
