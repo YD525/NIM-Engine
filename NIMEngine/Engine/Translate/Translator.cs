@@ -378,7 +378,7 @@ FROM (
             int GetCount = P_Convert.ObjToInt(NIM_Engine.LocalDB.ExecuteScalar(
                 SQLOrder,
                 SQLiteBuilder.Parameter("@fileUniqueKey", FileUniqueKey),
-                SQLiteBuilder.Parameter("@to", this.To)));
+                SQLiteBuilder.Parameter("@to", this.To.Code)));
 
             return GetCount + Addition;
         }
