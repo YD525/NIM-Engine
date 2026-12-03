@@ -285,8 +285,6 @@ public class EngineCore
                     }
                 }
 
-                Passer.Apply(PassUnits);
-
                 for (int i = 0; i < PassUnits.Count; i++)
                 {
                     var PassUnit = PassUnits[i];
