@@ -260,6 +260,11 @@ namespace NIMEngine
             {
                 Config.PlatformConfigs = new Dictionary<string, PlatformConfig>();
             }
+
+            if (Config.Plugins == null)
+            {
+                Config.Plugins = new Dictionary<string, bool>();
+            }
         }
         private static byte[] XOREncrypt(byte[] data)
         {
