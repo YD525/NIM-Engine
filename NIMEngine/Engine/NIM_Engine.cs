@@ -239,6 +239,21 @@ namespace NIMEngine
         {
             return PluginApi.InvokeMethod(Name, Parameters);
         }
+        public static string[] GetPluginByPath(string Path)
+        {
+            foreach (var Get in PluginHub.Instance.GetPlugins())
+            {
+                if (Get.Length == 9)
+                {
+                    if (Get[0].Equals(Path))
+                    {
+                        return Get;
+                    }
+                }
+            }
+
+            return null;
+        }
         #endregion
     }
 }
