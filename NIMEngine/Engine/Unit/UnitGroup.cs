@@ -24,12 +24,63 @@ namespace NIMEngine.Unit
     }
 
     /// <summary>
+    /// Buffered cryptographically secure random source.
+    /// Pulls 4KB at a time instead of calling the CSPRNG for every value.
+    /// </summary>
+    internal sealed class SecureRandom : IDisposable
+    {
+        private const int BufferSize = 4096;
+
+        private readonly RandomNumberGenerator Rng = RandomNumberGenerator.Create();
+        private readonly byte[] Buffer = new byte[BufferSize];
+        private int Offset = BufferSize;
+
+        public ulong NextUInt64()
+        {
+            if (Offset + 8 > BufferSize)
+            {
+                Rng.GetBytes(Buffer);
+                Offset = 0;
+            }
+
+            ulong Value = BitConverter.ToUInt64(Buffer, Offset);
+            Offset += 8;
+            return Value;
+        }
+
+        /// <summary>
+        /// Uniform value in [0, MaxExclusive) via rejection sampling (no modulo bias).
+        /// </summary>
+        public long NextLong(long MaxExclusive)
+        {
+            if (MaxExclusive <= 1) return 0;
+
+            ulong Max = (ulong)MaxExclusive;
+            ulong Limit = ulong.MaxValue - (ulong.MaxValue % Max);
+
+            while (true)
+            {
+                ulong Value = NextUInt64();
+                if (Value < Limit)
+                    return (long)(Value % Max);
+            }
+        }
+
+        public void Dispose()
+        {
+            Rng.Dispose();
+        }
+    }
+
+    /// <summary>
     /// Generates short, unique, shuffled hex IDs.
-    /// - Length grows with the item count (e.g. 10 -> 3 chars, 1000 -> 4 chars, 5000 -> 5 chars).
-    /// - The ID space is split into equal slots, one ID per slot, so IDs never collide
-    ///   and adjacent IDs are always far apart numerically.
-    /// - Output order is shuffled so the AI cannot infer or continue a sequence.
-    /// - All IDs share the same length, so a truncated ID cannot match another valid one.
+    /// - Length grows with the item count (<=7 -> 2 chars, <=120 -> 3, <=1920 -> 4, <=30720 -> 5).
+    /// - Values are taken from [16^(L-1), 16^L), so every ID has exactly L chars
+    ///   and never starts with '0' (models tend to drop leading zeros).
+    /// - The usable range is split into equal slots, one ID per slot, with a random
+    ///   offset inside the first half of the slot. Slots never overlap, so IDs are
+    ///   guaranteed unique and neighbours stay at least Step / 2 apart.
+    /// - Output order is shuffled so the model cannot infer or continue a sequence.
     /// </summary>
     public class HexIdAllocator
     {
@@ -37,37 +88,39 @@ namespace NIMEngine.Unit
         private const long SpacingFactor = 32;
         private const int MinLength = 2;
 
-        private readonly List<string> Pool = new List<string>();
+        private readonly List<string> Pool;
         private int Cursor = 0;
+
+        public int Length { get; private set; }
 
         public HexIdAllocator(int Count)
         {
             if (Count < 1) Count = 1;
 
-            using (RandomNumberGenerator Rng = RandomNumberGenerator.Create())
+            Pool = new List<string>(Count);
+
+            // Shortest length whose usable range (no leading zero) fits Count * SpacingFactor.
+            int Len = MinLength;
+            while (Pow16(Len) - Pow16(Len - 1) < Count * SpacingFactor) Len++;
+            Length = Len;
+
+            long Base = Pow16(Len - 1);
+            long Usable = Pow16(Len) - Base;
+            long Step = Usable / Count;   // >= SpacingFactor
+            long Jitter = Step / 2;       // offset stays inside the first half of the slot
+
+            using (SecureRandom Rand = new SecureRandom())
             {
-                // Pick the shortest length whose space fits Count * SpacingFactor.
-                int Length = MinLength;
-                while (Pow16(Length) < Count * SpacingFactor) Length++;
-
-                long Space = Pow16(Length);
-                long Step = Space / Count;
-
-                // Random offset only within the first half of each slot,
-                // keeping the minimum gap between neighbours >= Step / 2.
-                long Jitter = Math.Max(1, Step / 2);
-
                 for (int i = 0; i < Count; i++)
                 {
-                    long Value = i * Step + NextLong(Rng, Jitter);
-                    if (Value >= Space) Value = Space - 1;
-                    Pool.Add(Value.ToString("x" + Length));
+                    long Value = Base + i * Step + Rand.NextLong(Jitter);
+                    Pool.Add(Value.ToString("x"));
                 }
 
                 // Fisher-Yates shuffle.
                 for (int i = Pool.Count - 1; i > 0; i--)
                 {
-                    int j = (int)NextLong(Rng, i + 1);
+                    int j = (int)Rand.NextLong(i + 1);
                     string Temp = Pool[i];
                     Pool[i] = Pool[j];
                     Pool[j] = Temp;
@@ -80,26 +133,6 @@ namespace NIMEngine.Unit
             if (Cursor >= Pool.Count)
                 throw new InvalidOperationException("HexIdAllocator pool exhausted.");
             return Pool[Cursor++];
-        }
-
-        /// <summary>
-        /// Returns a uniformly distributed value in [0, MaxExclusive) using rejection sampling.
-        /// </summary>
-        private static long NextLong(RandomNumberGenerator Rng, long MaxExclusive)
-        {
-            if (MaxExclusive <= 1) return 0;
-
-            ulong Max = (ulong)MaxExclusive;
-            ulong Limit = ulong.MaxValue - (ulong.MaxValue % Max);
-            byte[] Buffer = new byte[8];
-
-            while (true)
-            {
-                Rng.GetBytes(Buffer);
-                ulong Value = BitConverter.ToUInt64(Buffer, 0);
-                if (Value < Limit)
-                    return (long)(Value % Max);
-            }
         }
 
         private static long Pow16(int N)
@@ -119,14 +152,68 @@ namespace NIMEngine.Unit
             public bool CanTrans { get; set; }
         }
 
+        /// <summary>
+        /// Attribute-safe encoding for single-quoted attributes.
+        /// HtmlAttributeEncode leaves '>' as-is, which lets a model-echoed tag
+        /// end early inside the attribute value and corrupts the parsed result.
+        /// </summary>
+        private static string EncodeAttr(string Value)
+        {
+            if (string.IsNullOrEmpty(Value)) return "";
+            return HttpUtility.HtmlAttributeEncode(Value).Replace(">", "&gt;").Replace("'", "&#39;");
+        }
+
+        /// <summary>
+        /// Counts how many tag IDs Generate will actually emit,
+        /// so the allocator is sized exactly and IDs stay as short as possible.
+        /// </summary>
+        private static int CountRequiredIds(List<BaseUnit> Units, bool IsLink, bool ShowTranslated, bool EnableDeduplication)
+        {
+            int Count = 0;
+            HashSet<string> Seen = new HashSet<string>();
+
+            for (int i = 0; i < Units.Count; i++)
+            {
+                var Unit = Units[i];
+
+                if (Unit.Original.Length == 0)
+                    continue;
+
+                if (Unit.Translated.Length > 0)
+                {
+                    if (ShowTranslated && IsLink)
+                        Count++;
+                    continue;
+                }
+
+                if (EnableDeduplication)
+                {
+                    if (Seen.Add(Unit.Original))
+                        Count++;
+                }
+                else
+                {
+                    Count++;
+                }
+            }
+
+            return Count;
+        }
+
         public GenerationResult Generate(List<BaseUnit> Units, bool IsLink, bool ShowTranslated)
         {
             Dictionary<string, List<int>> TagIdToUnitIndices = new Dictionary<string, List<int>>();
             StringBuilder HtmlBuilder = new StringBuilder();
             Dictionary<string, string> Seen = new Dictionary<string, string>();
-            HexIdAllocator IdAllocator = new HexIdAllocator(Units.Count);
             bool FillerMarkerInserted = false;
             bool CanTrans = false;
+
+            // Similarity buckets always use deduplication.
+            // Relationship buckets require ForceContextDeduplication.
+            bool EnableDeduplication = !IsLink || NIM_Engine.Config.ForceContextDeduplication;
+
+            HexIdAllocator IdAllocator = new HexIdAllocator(
+                CountRequiredIds(Units, IsLink, ShowTranslated, EnableDeduplication));
 
             for (int i = 0; i < Units.Count; i++)
             {
@@ -142,28 +229,25 @@ namespace NIMEngine.Unit
                         continue;
                     }
 
+                    // Translated items stay writable: the model may refine them.
                     string TranslatedId = IdAllocator.Next();
                     TagIdToUnitIndices[TranslatedId] = new List<int> { i };
 
                     if (!string.IsNullOrEmpty(Unit.Emotion))
                     {
                         HtmlBuilder.AppendFormat("<li id='{0}' data-emotion='{1}' data-status='translated' data-original='{2}'>{3}</li>\n",
-                            TranslatedId, Unit.Emotion, HttpUtility.HtmlAttributeEncode(Unit.Original), Unit.Translated);
+                            TranslatedId, EncodeAttr(Unit.Emotion), EncodeAttr(Unit.Original), Unit.Translated);
                     }
                     else
                     {
                         HtmlBuilder.AppendFormat("<li id='{0}' data-status='translated' data-original='{1}'>{2}</li>\n",
-                            TranslatedId, HttpUtility.HtmlAttributeEncode(Unit.Original), Unit.Translated);
+                            TranslatedId, EncodeAttr(Unit.Original), Unit.Translated);
                     }
 
                     continue;
                 }
 
                 string Key = Unit.Original;
-
-                // Similarity buckets always use deduplication.
-                // Relationship buckets require ForceContextDeduplication.
-                bool EnableDeduplication = !IsLink || NIM_Engine.Config.ForceContextDeduplication;
 
                 bool IsDuplicate = EnableDeduplication && Seen.ContainsKey(Key);
 
@@ -186,7 +270,7 @@ namespace NIMEngine.Unit
                     if (!string.IsNullOrEmpty(Unit.Emotion))
                     {
                         HtmlBuilder.AppendFormat("<li id='{0}' data-emotion='{1}'>{2}</li>\n",
-                            TagId, Unit.Emotion, Unit.Original);
+                            TagId, EncodeAttr(Unit.Emotion), Unit.Original);
                     }
                     else
                     {
@@ -293,13 +377,24 @@ namespace NIMEngine.Unit
             return true;
         }
 
+        /// <summary>
+        /// Writes results back to the parent list.
+        /// PassUnits skips units with an empty Original, so its indices do NOT line up
+        /// with ParentRef. Copy by position from Units instead, which is index-aligned
+        /// with ParentRef. The parameter is kept for call-site compatibility.
+        /// </summary>
         public void Apply(List<BaseUnit> PassUnits)
         {
-            for (int i = 0; i < ParentRef.Count; i++)
+            int Count = Math.Min(ParentRef.Count, Units.Count);
+
+            for (int i = 0; i < Count; i++)
             {
-                if (i < PassUnits.Count)
+                if (ReferenceEquals(ParentRef[i], Units[i]))
+                    continue;
+
+                if (Units[i].Translated.Length > 0)
                 {
-                    ParentRef[i].Translated = PassUnits[i].Translated;
+                    ParentRef[i].Translated = Units[i].Translated;
                 }
             }
         }
