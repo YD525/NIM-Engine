@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NIM_Plugin;
-using NIM_Plugin.ADO;
+using NIM_Plugin.DB;
 using NIM_Plugin.Core;
 using NIMEngine.Additional;
 using NIMEngine.ADO;
@@ -108,7 +108,6 @@ namespace NIMEngine
                 LocalDBCache.Init();
                 HistoryDBCache.Init();
                 FontColorFinder.Init();
-                ChineseVariantMap.Init(); // I'll keep it for now, but plan to remove it in the future. The engine layer shouldn't contain language-specific optimizations. It should function more as a general-purpose orchestration layer. I plan to move this functionality into a NIM plugin.
                 UniqueKeyHelper.Init();
 
                 foreach (var GetDBCall in PluginDBCalls)
@@ -234,7 +233,10 @@ namespace NIMEngine
         {
             return PluginHub.Instance.GetPlugins();
         }
-
+        public static string InvokePluginMethod(string Name, object[] Parameters)
+        {
+            return PluginApi.InvokeMethod(Name, Parameters);
+        }
         #endregion
     }
 }

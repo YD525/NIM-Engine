@@ -93,7 +93,6 @@
     <Compile Include="Platform\ProxyCenter.cs" />
     <Compile Include="Language\Lang\ArabicHelper.cs" />
     <Compile Include="Language\Lang\BrazilianPortugueseHelper.cs" />
-    <Compile Include="Language\ChineseVariantMap.cs" />
     <Compile Include="Language\Lang\CzechHelper.cs" />
     <Compile Include="Language\Lang\EnglishHelper.cs" />
     <Compile Include="Language\Lang\FrenchHelper.cs" />
