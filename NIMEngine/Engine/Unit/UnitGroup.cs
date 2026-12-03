@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Security.Cryptography;
 using NIMEngine.Sequence;
 using System.Text.RegularExpressions;
 using NIMEngine.Events;
@@ -12,12 +14,99 @@ namespace NIMEngine.Unit
 {
     public class NeedConfirm
     {
-        public int Index = 0;
+        public string Id = "";
         public string Result = "";
-        public NeedConfirm(int Index, string Result)
+        public NeedConfirm(string Id, string Result)
         {
-            this.Index = Index;
+            this.Id = Id;
             this.Result = Result;
+        }
+    }
+
+    /// <summary>
+    /// Generates short, unique, shuffled hex IDs.
+    /// - Length grows with the item count (e.g. 10 -> 3 chars, 1000 -> 4 chars, 5000 -> 5 chars).
+    /// - The ID space is split into equal slots, one ID per slot, so IDs never collide
+    ///   and adjacent IDs are always far apart numerically.
+    /// - Output order is shuffled so the AI cannot infer or continue a sequence.
+    /// - All IDs share the same length, so a truncated ID cannot match another valid one.
+    /// </summary>
+    public class HexIdAllocator
+    {
+        // Each item reserves at least this much of the ID space.
+        private const long SpacingFactor = 32;
+        private const int MinLength = 2;
+
+        private readonly List<string> Pool = new List<string>();
+        private int Cursor = 0;
+
+        public HexIdAllocator(int Count)
+        {
+            if (Count < 1) Count = 1;
+
+            using (RandomNumberGenerator Rng = RandomNumberGenerator.Create())
+            {
+                // Pick the shortest length whose space fits Count * SpacingFactor.
+                int Length = MinLength;
+                while (Pow16(Length) < Count * SpacingFactor) Length++;
+
+                long Space = Pow16(Length);
+                long Step = Space / Count;
+
+                // Random offset only within the first half of each slot,
+                // keeping the minimum gap between neighbours >= Step / 2.
+                long Jitter = Math.Max(1, Step / 2);
+
+                for (int i = 0; i < Count; i++)
+                {
+                    long Value = i * Step + NextLong(Rng, Jitter);
+                    if (Value >= Space) Value = Space - 1;
+                    Pool.Add(Value.ToString("x" + Length));
+                }
+
+                // Fisher-Yates shuffle.
+                for (int i = Pool.Count - 1; i > 0; i--)
+                {
+                    int j = (int)NextLong(Rng, i + 1);
+                    string Temp = Pool[i];
+                    Pool[i] = Pool[j];
+                    Pool[j] = Temp;
+                }
+            }
+        }
+
+        public string Next()
+        {
+            if (Cursor >= Pool.Count)
+                throw new InvalidOperationException("HexIdAllocator pool exhausted.");
+            return Pool[Cursor++];
+        }
+
+        /// <summary>
+        /// Returns a uniformly distributed value in [0, MaxExclusive) using rejection sampling.
+        /// </summary>
+        private static long NextLong(RandomNumberGenerator Rng, long MaxExclusive)
+        {
+            if (MaxExclusive <= 1) return 0;
+
+            ulong Max = (ulong)MaxExclusive;
+            ulong Limit = ulong.MaxValue - (ulong.MaxValue % Max);
+            byte[] Buffer = new byte[8];
+
+            while (true)
+            {
+                Rng.GetBytes(Buffer);
+                ulong Value = BitConverter.ToUInt64(Buffer, 0);
+                if (Value < Limit)
+                    return (long)(Value % Max);
+            }
+        }
+
+        private static long Pow16(int N)
+        {
+            long R = 1;
+            for (int i = 0; i < N; i++) R *= 16;
+            return R;
         }
     }
 
@@ -26,16 +115,16 @@ namespace NIMEngine.Unit
         public class GenerationResult
         {
             public string Html { get; set; }
-            public Dictionary<int, List<int>> TagIndexToUnitIndices { get; set; }
+            public Dictionary<string, List<int>> TagIdToUnitIndices { get; set; }
             public bool CanTrans { get; set; }
         }
 
-        public GenerationResult Generate(List<BaseUnit> Units, bool IsLink,bool ShowTranslated)
+        public GenerationResult Generate(List<BaseUnit> Units, bool IsLink, bool ShowTranslated)
         {
-            Dictionary<int, List<int>> TagIndexToUnitIndices = new Dictionary<int, List<int>>();
+            Dictionary<string, List<int>> TagIdToUnitIndices = new Dictionary<string, List<int>>();
             StringBuilder HtmlBuilder = new StringBuilder();
-            Dictionary<string, int> Seen = new Dictionary<string, int>();
-            int TagIndex = 100;
+            Dictionary<string, string> Seen = new Dictionary<string, string>();
+            HexIdAllocator IdAllocator = new HexIdAllocator(Units.Count);
             bool FillerMarkerInserted = false;
             bool CanTrans = false;
 
@@ -50,23 +139,23 @@ namespace NIMEngine.Unit
                 {
                     if (!ShowTranslated || !IsLink)
                     {
-                        continue;  
+                        continue;
                     }
 
-                    TagIndexToUnitIndices[TagIndex] = new List<int> { i };
+                    string TranslatedId = IdAllocator.Next();
+                    TagIdToUnitIndices[TranslatedId] = new List<int> { i };
 
                     if (!string.IsNullOrEmpty(Unit.Emotion))
                     {
-                        HtmlBuilder.AppendFormat("<li data-unit-id='{0}' data-emotion='{1}' data-status='translated' data-original='{2}'>{3}</li>\n",
-                            TagIndex, Unit.Emotion, HttpUtility.HtmlAttributeEncode(Unit.Original), Unit.Translated);
+                        HtmlBuilder.AppendFormat("<li id='{0}' data-emotion='{1}' data-status='translated' data-original='{2}'>{3}</li>\n",
+                            TranslatedId, Unit.Emotion, HttpUtility.HtmlAttributeEncode(Unit.Original), Unit.Translated);
                     }
                     else
                     {
-                        HtmlBuilder.AppendFormat("<li data-unit-id='{0}' data-status='translated' data-original='{1}'>{2}</li>\n",
-                            TagIndex, HttpUtility.HtmlAttributeEncode(Unit.Original), Unit.Translated);
+                        HtmlBuilder.AppendFormat("<li id='{0}' data-status='translated' data-original='{1}'>{2}</li>\n",
+                            TranslatedId, HttpUtility.HtmlAttributeEncode(Unit.Original), Unit.Translated);
                     }
 
-                    TagIndex++;
                     continue;
                 }
 
@@ -80,11 +169,13 @@ namespace NIMEngine.Unit
 
                 if (!IsDuplicate)
                 {
+                    string TagId = IdAllocator.Next();
+
                     if (EnableDeduplication)
                     {
-                        Seen[Key] = TagIndex;
+                        Seen[Key] = TagId;
                     }
-                    TagIndexToUnitIndices[TagIndex] = new List<int> { i };
+                    TagIdToUnitIndices[TagId] = new List<int> { i };
 
                     if (!FillerMarkerInserted && Unit.IsFilled)
                     {
@@ -94,33 +185,33 @@ namespace NIMEngine.Unit
 
                     if (!string.IsNullOrEmpty(Unit.Emotion))
                     {
-                        HtmlBuilder.AppendFormat("<li data-unit-id='{0}' data-emotion='{1}'>{2}</li>\n",
-                            TagIndex, Unit.Emotion, Unit.Original);
+                        HtmlBuilder.AppendFormat("<li id='{0}' data-emotion='{1}'>{2}</li>\n",
+                            TagId, Unit.Emotion, Unit.Original);
                     }
                     else
                     {
-                        HtmlBuilder.AppendFormat("<li data-unit-id='{0}'>{1}</li>\n",
-                            TagIndex, Unit.Original);
+                        HtmlBuilder.AppendFormat("<li id='{0}'>{1}</li>\n",
+                            TagId, Unit.Original);
                     }
 
                     CanTrans = true;
-                    TagIndex++;
                 }
                 else
                 {
-                    int ExistingTagIndex = Seen[Key];
-                    TagIndexToUnitIndices[ExistingTagIndex].Add(i);
+                    string ExistingTagId = Seen[Key];
+                    TagIdToUnitIndices[ExistingTagId].Add(i);
                 }
             }
 
             return new GenerationResult
             {
                 Html = HtmlBuilder.ToString(),
-                TagIndexToUnitIndices = TagIndexToUnitIndices,
+                TagIdToUnitIndices = TagIdToUnitIndices,
                 CanTrans = CanTrans
             };
         }
     }
+
     public class ConfirmPasser
     {
         private List<BaseUnit> ParentRef = new List<BaseUnit>();
@@ -129,7 +220,7 @@ namespace NIMEngine.Unit
 
         public bool Empty = false;
 
-        private Dictionary<int, List<int>> TagIndexToUnitIndices = new Dictionary<int, List<int>>();
+        private Dictionary<string, List<int>> TagIdToUnitIndices = new Dictionary<string, List<int>>();
 
         public ConfirmPasser(List<BaseUnit> Units)
         {
@@ -137,12 +228,12 @@ namespace NIMEngine.Unit
             this.Units.AddRange(Units);
         }
 
-        public string GenContent(ref bool CanTrans,bool IsLink,bool ShowTranslated)
+        public string GenContent(ref bool CanTrans, bool IsLink, bool ShowTranslated)
         {
             HTMLGenerator Generator = new HTMLGenerator();
-            var Result = Generator.Generate(Units, IsLink, ShowTranslated); 
+            var Result = Generator.Generate(Units, IsLink, ShowTranslated);
 
-            this.TagIndexToUnitIndices = Result.TagIndexToUnitIndices;
+            this.TagIdToUnitIndices = Result.TagIdToUnitIndices;
             CanTrans = Result.CanTrans;
 
             return Result.Html;
@@ -157,9 +248,7 @@ namespace NIMEngine.Unit
 
             foreach (var NeedConfirm in NeedConfirms)
             {
-                int TagIndex = NeedConfirm.Index;
-
-                if (TagIndexToUnitIndices.TryGetValue(TagIndex, out var UnitIndices))
+                if (TagIdToUnitIndices.TryGetValue(NeedConfirm.Id, out var UnitIndices))
                 {
                     string Translated = NeedConfirm.Result;
 
@@ -225,19 +314,24 @@ namespace NIMEngine.Unit
                 return WaitConfirm;
             }
 
-            string Pattern = @"<li[^>]*data-unit-id\s*=\s*'(\d+)'[^>]*>\s*([\s\S]*?)(?=\s*</li>|\s*<li|\z)";
+            // Matches only a standalone "id" attribute (not data-id / data-unit-id).
+            string Pattern = @"<li\b[^>]*?(?<![\w-])id\s*=\s*['""]?([0-9a-fA-F]+)['""]?[^>]*>\s*([\s\S]*?)(?=\s*</li>|\s*<li\b|\z)";
             var Matches = Regex.Matches(Content, Pattern, RegexOptions.IgnoreCase);
+
+            HashSet<string> Taken = new HashSet<string>();
 
             foreach (Match Match in Matches)
             {
-                int ID = P_Convert.ObjToInt(Match.Groups[1].Value);
+                string Id = Match.Groups[1].Value.ToLowerInvariant();
                 string Result = Match.Groups[2].Value.Trim();
-                if (ID >= 100)
-                {
-                    WaitConfirm.NeedConfirms.Add(
-                        new NeedConfirm(ID, Result)
-                    );
-                }
+
+                // Drop unknown IDs; for duplicated IDs keep only the first occurrence.
+                if (!TagIdToUnitIndices.ContainsKey(Id))
+                    continue;
+                if (!Taken.Add(Id))
+                    continue;
+
+                WaitConfirm.NeedConfirms.Add(new NeedConfirm(Id, Result));
             }
 
             return WaitConfirm;
@@ -325,7 +419,7 @@ namespace NIMEngine.Unit
         public string GenContent(ref bool CanTrans)
         {
             SetConfirmPasser();
-            return ConfirmPasser.GenContent(ref CanTrans,this.IsLink,NIM_Engine.Config.PreserveConversationContext);
+            return ConfirmPasser.GenContent(ref CanTrans, this.IsLink, NIM_Engine.Config.PreserveConversationContext);
         }
 
         public ConfirmPasser AnalysisContent(string Content)
