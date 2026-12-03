@@ -394,6 +394,16 @@ namespace NIMEngine.Language
             return null;
         }
 
+        public static I_Language GetI_Lang(string LanguageName)
+        {
+            if (Languages.ContainsKey(LanguageName))
+            {
+                var Lang = Languages[LanguageName];
+                return Lang;
+            }
+            return null;
+        }
+
         public static bool GetLang(string LanguageName,out P_Language Lang)
         {
             if (Languages.ContainsKey(LanguageName))
