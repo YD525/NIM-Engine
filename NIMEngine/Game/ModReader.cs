@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using NIM_Plugin.Data;
 using NIMEngine.Engine;
@@ -57,6 +58,8 @@ namespace NIMEngine.Game
         public static HashSet<string> SupportedFileExtensions = new HashSet<string>();
         public static HashSet<string> SupportedDirectoryStructs = new HashSet<string>();
 
+        public static bool HaveReader = false;
+
         public static Dictionary<string, I_ModReader> CanUseReaders = new Dictionary<string, I_ModReader>();
         public static Dictionary<string, I_ModReader> CurrentReaders = new Dictionary<string, I_ModReader>(StringComparer.OrdinalIgnoreCase);
 
@@ -96,6 +99,15 @@ namespace NIMEngine.Game
                     }
                     catch { }
                 }
+            }
+
+            if (CanUseReaders.Count > 0)
+            {
+                P_ModReader.HaveReader = true;
+            }
+            else
+            {
+                P_ModReader.HaveReader = false;
             }
         }
 
