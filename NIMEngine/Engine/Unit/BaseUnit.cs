@@ -124,5 +124,28 @@ namespace NIMEngine.Unit
             return TextTokenizer.BuildTokenSignature(From_Lang, this.Original, 0);
         }
 
+        public static BaseUnit ToBaseUnit(I_BaseUnit Any)
+        {
+            if (Any is BaseUnit)
+            {
+                return ((BaseUnit)Any);
+            }
+            else
+            {
+                return new BaseUnit
+                {
+                    FileUniqueKey = Any.FileUniqueKey,
+                    Score = Any.Score,
+                    Key = Any.Key,
+                    Type = Any.Type,
+                    Original = Any.Original,
+                    Translated = Any.Translated,
+                    Emotion = Any.Emotion,
+                    Head = Any.Head,
+                    TempSim = Any.TempSim,
+                    IsFilled = Any.IsFilled
+                };
+            }
+        }
     }
 }

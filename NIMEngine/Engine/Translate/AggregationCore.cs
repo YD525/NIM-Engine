@@ -7,6 +7,7 @@ using NIM_Plugin.Engine.Unit;
 using NIM_Plugin.Interface.Events;
 using NIMEngine.Engine;
 using NIMEngine.Events;
+using NIMEngine.Language;
 using NIMEngine.PThread;
 using NIMEngine.Unit;
 using static NIMEngine.Engine.P_BucketContainer;
@@ -253,7 +254,7 @@ namespace NIMEngine.Translate
                 _lastError = null;
                 _state = TranslationRunState.Running;
 
-                BaseTranslatedCount = TranslatorRef.CalcTranslatedCount(0);
+                BaseTranslatedCount = NIM_Engine.CalcTranslatedCount(0,LanguageHub.GetLang(TranslatorRef.GetTo()));
                 int generation = ++_runGeneration;
                 P_BucketContainer runContainer = Container;
                 CancellationTokenSource runCancellation = _cancelSource;
@@ -568,7 +569,13 @@ namespace NIMEngine.Translate
                 }
 
                 UnitGroup translated = await TranslatorRef.TranslateAsync(
-                    new TranslationContext(group, isBook, true),
+                    new TranslationRequest(
+                        this.TranslatorRef, 
+                        this.TranslatorRef.CustomAIParam,
+                        group, 
+                        true,
+                        LanguageHub.GetLang(this.TranslatorRef.GetFrom()),
+                        LanguageHub.GetLang(this.TranslatorRef.GetTo())),
                     cancellationToken).ConfigureAwait(false);
                 await pauseGate.WaitAsync(cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();

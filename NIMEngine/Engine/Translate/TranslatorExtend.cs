@@ -63,7 +63,7 @@ namespace NIMEngine.Translate
             var From_Lang = LanguageHub.GetLang(Translator.GetFrom());
             var To_Lang = LanguageHub.GetLang(Translator.GetTo());
 
-            int FileUniqueKey = Translator.GetFileUniqueKey();
+            int FileUniqueKey = NIM_Engine.GetFileUniqueKey();
 
             QueryTransItem NQueryTransItem = new QueryTransItem();
 
@@ -130,7 +130,7 @@ namespace NIMEngine.Translate
         {
             var To_Lang = LanguageHub.GetLang(Translator.GetTo());
 
-            int FileUniqueKey = Translator.GetFileUniqueKey();
+            int FileUniqueKey = NIM_Engine.GetFileUniqueKey();
 
             var Link = Translator.GetLink();
 
@@ -155,7 +155,7 @@ namespace NIMEngine.Translate
 
         public static void SyncTranslatedCount(this Translator Translator,int Addition)
         {
-            Translator.GetAggregationTranslator().TranslatedCount = Translator.CalcTranslatedCount(Addition);
+            Translator.GetAggregationCore().TranslatedCount = NIM_Engine.CalcTranslatedCount(Addition,LanguageHub.GetLang(Translator.GetTo()));
         }
         public static bool SetCloudData(this Translator Translator,int FileUniqueKey, string Key, string SourceText, string TransText,List<string>Models)
         {
@@ -175,7 +175,7 @@ namespace NIMEngine.Translate
 
             var GetState = CloudDBCache.AddCache(FileUniqueKey, Key, To_Lang, SourceText, TransText,CloudDBCache.ModelsToLine(Models));
 
-            Translator.CalcTranslatedCount(0);
+            NIM_Engine.CalcTranslatedCount(0, LanguageHub.GetLang(Translator.GetTo()));
 
             return GetState;
         }

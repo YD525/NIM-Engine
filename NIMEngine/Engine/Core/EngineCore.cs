@@ -15,6 +15,54 @@ using System;
 using NIM_Plugin.Interface.Events;
 using NIM_Plugin.Engine.Unit;
 using NIM_Plugin.Interface.Engine.Unit;
+using NIMEngine.ADO;
+using NIMEngine.Engine.Core;
+using NIMEngine.Game;
+using System.Web.UI.WebControls;
+
+/// <summary>
+/// Describes one domain translation request without exposing provider transport or persistence types.
+/// </summary>
+public class TranslationRequest
+{
+    public Translator TranslatorRef;
+
+    public bool CanSleep; //A thread can be suspended for a certain period of time.
+
+    public string CustomAIParam;
+
+    public TranslationPreprocessor Preprocessor = null;//Allows passing custom preprocessors.
+    public P_Game GameType = P_Game.Null;//Specify the game type; currently, this feature is only for identification.
+    
+    public UnitGroup Data;//Data that needs to be translated.
+
+    public P_Language From; //From
+    public P_Language To;//To
+
+    public TranslationRequest(Translator TranslatorRef, string CustomAIParam, UnitGroup Data, bool CanSleep, P_Language From, P_Language To, TranslationPreprocessor SetPreprocessor = null, P_Game GameType = P_Game.Null)
+    {
+        this.TranslatorRef = TranslatorRef;
+
+        this.CanSleep = CanSleep;
+
+        this.Preprocessor = SetPreprocessor;
+        this.GameType = GameType;
+
+        this.Data = Data;
+
+        this.From = From;
+        this.To = To;
+
+        if (CustomAIParam != null)
+        {
+            this.CustomAIParam = CustomAIParam;
+        }
+        else
+        {
+            this.CustomAIParam = string.Empty;
+        }
+    }
+}
 
 public class Engine_Core
 {
@@ -25,6 +73,168 @@ public class Engine_Core
     private readonly Dictionary<string, int> _FailureCounts = new Dictionary<string, int>();
     private readonly Dictionary<string, bool> _DisabledPlatforms = new Dictionary<string, bool>();
 
+    internal UnitGroup Translate(TranslationRequest Params, CancellationToken CancelToken, ref List<string> Models)
+    {
+        if (Params.From == Params.To)
+        {
+            return Params.Data;
+        }
+
+        UnitGroup SetUnitGroup = Params.Data;
+
+        if (Params.Preprocessor == null)
+        {
+            Params.Preprocessor = new TranslationPreprocessor();
+        }
+
+        if (Params.Data == null || Params.Data.Units == null || Params.Data.Units.Count == 0)
+        {
+            return Params.Data;
+        }
+        P_Game SetGameType = P_Game.Null;
+        if (P_Skyrim.IsBookContent(BaseUnit.ToBaseUnit(Params.Data.Units[0]), ref SetGameType))
+        {
+            List<UnitChunk> Chunks = new List<UnitChunk>();
+            List<I_BaseUnit> Units = new List<I_BaseUnit>();
+
+            var GetFrist = SetUnitGroup.GetFrist();
+            List<string> UseModels = new List<string>();
+
+            Units.AddRange(ChunkTranslationUnit(GetFrist, ref Chunks));
+
+            string MergeLine = "";
+
+            if (Chunks.Count > 0)
+            {
+                //It is necessary to prevent the preceding lines of code from being lost.
+                foreach (var GetChunk in Chunks)
+                {
+                    if (GetChunk.IsCode)
+                    {
+                        MergeLine += GetChunk.Data;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+
+            List<UnitGroup> UnitGroups = new List<UnitGroup>();
+            int SetLength = 0;
+
+            UnitGroup NewUnitGroup = new UnitGroup();
+
+            for (int i = 0; i < Units.Count; i++)
+            {
+                int UnitTokenLen = P_Bucket_Core.CalcTextTokenEstimate(Units[i].Original);
+
+                if (SetLength + UnitTokenLen < NIM_Engine.Config.BucketLengthLimit)
+                {
+                    SetLength += UnitTokenLen;
+                    NewUnitGroup.Units.Add(BaseUnit.ToBaseUnit(Units[i]));
+                }
+                else
+                {
+                    if (NewUnitGroup.Units.Count > 0)
+                        UnitGroups.Add(NewUnitGroup);
+                    NewUnitGroup = new UnitGroup();
+                    SetLength = UnitTokenLen;
+                    NewUnitGroup.Units.Add(Units[i]);
+                }
+            }
+            if (NewUnitGroup.Units.Count > 0)
+            {
+                UnitGroups.Add(NewUnitGroup);
+                NewUnitGroup = null;
+            }
+
+            List<TranslatedGroup> TranslatedGroups = new List<TranslatedGroup>();
+
+            foreach (var GetGroup in UnitGroups)
+            {
+                string UseModel = "";
+                var Result = this.CallOnce(CancelToken, Params.TranslatorRef,
+                   Params.Preprocessor, GetGroup, Params.From, Params.To, Params.CustomAIParam, Params.CanSleep, false, false, ref UseModel);
+
+                TranslatedGroups.Add(new TranslatedGroup(UseModel, Result.Units));
+            }
+
+            if (Chunks.Count > 0)
+            {
+                for (int i = 0; i < Chunks.Count; i++)
+                {
+                    foreach (var GetGroup in TranslatedGroups)
+                    {
+                        foreach (var GetUnit in GetGroup.Units)
+                        {
+                            if (Chunks[i].Key.Equals(GetUnit.Key))
+                            {
+                                MergeLine += GetUnit.Translated + "\n";
+
+                                for (int j = i + 1; j < Chunks.Count; j++)
+                                {
+                                    if (Chunks[j].IsCode)
+                                    {
+                                        MergeLine += Chunks[j].Data;
+                                    }
+                                    else
+                                    {
+                                        break;
+                                    }
+                                }
+
+                                break;
+                            }
+                        }
+
+                        if (!UseModels.Contains(GetGroup.Model))
+                        {
+                            UseModels.Add(GetGroup.Model);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                foreach (var GetGroup in TranslatedGroups)
+                {
+                    foreach (var GetUnit in GetGroup.Units)
+                    {
+                        MergeLine += GetUnit.Translated;
+                    }
+
+                    if (!UseModels.Contains(GetGroup.Model))
+                    {
+                        UseModels.Add(GetGroup.Model);
+                    }
+                }
+            }
+            UnitGroup ReturnItem = new UnitGroup();
+            BaseUnit SingleUnit = new BaseUnit(GetFrist.FileUniqueKey, GetFrist.Key, GetFrist.Type, GetFrist.Original, MergeLine, GetFrist.Emotion, 100);
+
+            ReturnItem.Units.Add(SingleUnit);
+
+            CloudDBCache.AddCache(SingleUnit.FileUniqueKey, SingleUnit.Key, Params.To, SingleUnit.Original, SingleUnit.Translated, CloudDBCache.ModelsToLine(UseModels));
+
+            Models = UseModels;
+
+            return ReturnItem;
+        }
+        else
+        {
+            string UseModel = "";
+            Models = new List<string>();
+
+            var Result = this.CallOnce(CancelToken, Params.TranslatorRef,
+                Params.Preprocessor, SetUnitGroup, Params.From, Params.To, Params.CustomAIParam, Params.CanSleep, true, true, ref UseModel);
+
+            Models.Add(UseModel);
+
+            return Result;
+        }
+    }
+   
     internal static void Delay(CancellationToken cancellationToken, int milliseconds)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -194,6 +404,31 @@ public class Engine_Core
         }
     }
 
+    public List<I_BaseUnit> ChunkTranslationUnit(I_BaseUnit Unit, ref List<UnitChunk> Chunks)
+    {
+        Chunks = new P_Skyrim().ChunkBook(Unit);
+
+        List<I_BaseUnit> Units = new List<I_BaseUnit>();
+        foreach (UnitChunk Chunk in Chunks)
+        {
+            if (!Chunk.IsCode)
+            {
+                Units.Add(
+                new BaseUnit(
+                   Unit.FileUniqueKey,
+                   Chunk.Key,
+                   Unit.Type,
+                   Chunk.Data,
+                   string.Empty,
+                   Unit.Emotion,
+                   Unit.Score
+               ));
+            }
+        }
+
+        return Units;
+    }
+
     public UnitGroup CallOnce(CancellationToken CancelToken, Translator TranslatorRef, TranslationPreprocessor Preprocessor, UnitGroup Item,
         P_Language From, P_Language To, string AIParam, bool CanSleep, bool UseAIMemory, bool CanUpdate, ref string UseModel)
     {
@@ -206,7 +441,7 @@ public class Engine_Core
 
         CheckCanSkip(TranslatorRef.ID, Sequences, ref Item);
 
-        Item.CenterPreProcess(TranslatorRef, From, To, ref Sequences);
+        Item.CenterPreProcess(From, To, ref Sequences);
 
         CheckCanSkip(TranslatorRef.ID, Sequences, ref Item);
 
@@ -396,7 +631,7 @@ public class Engine_Core
                 ForceReplaceProtected = false;
             }
 
-            Source.StartGeneratePlaceholder(TranslatorRef, From, To, ref Sequences, ForceReplace, ForceReplaceProtected);
+            Source.StartGeneratePlaceholder(From, To, ref Sequences, ForceReplace, ForceReplaceProtected);
 
             CheckCanSkip(TranslatorID, Sequences, ref Source);
 

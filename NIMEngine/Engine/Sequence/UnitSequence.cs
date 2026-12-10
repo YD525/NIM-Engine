@@ -97,12 +97,12 @@ namespace NIMEngine.Sequence
             }
         }
 
-        public static bool FindTranslatedCache(Translator TranslatorRef,I_BaseUnit GetUnit,P_Language From,P_Language To,string Source, ref Dictionary<string, UnitSequence> Sequences)
+        public static bool FindTranslatedCache(I_BaseUnit GetUnit,P_Language From,P_Language To,string Source, ref Dictionary<string, UnitSequence> Sequences)
         {
             CacheCall Call = new CacheCall();
             Call.SendString = Source;
 
-            string GetCacheStr = CloudDBCache.FindCache(TranslatorRef.GetFileUniqueKey(), GetUnit.Key, To);
+            string GetCacheStr = CloudDBCache.FindCache(NIM_Engine.GetFileUniqueKey(), GetUnit.Key, To);
 
             if (GetCacheStr.Trim().Length > 0)
             {
@@ -164,9 +164,7 @@ namespace NIMEngine.Sequence
         /// <param name="To"></param>
         /// <param name="Sequences"></param>
         /// <param name="CanSkipSleep"></param>
-        public static void CenterPreProcess(this UnitGroup Item,
-          Translator TranslatorRef,P_Language From, P_Language To,
-          ref Dictionary<string, UnitSequence> Sequences)
+        public static void CenterPreProcess(this UnitGroup Item,P_Language From, P_Language To,ref Dictionary<string, UnitSequence> Sequences)
         {
             for (int i = 0; i < Item.Units.Count; i++)
             {
@@ -179,7 +177,7 @@ namespace NIMEngine.Sequence
 
                 if (!Sequences[GetUnit.Key].CanSkip)
                 {
-                    if (FindTranslatedCache(TranslatorRef, GetUnit, From, To, Source, ref Sequences))
+                    if (FindTranslatedCache(GetUnit, From, To, Source, ref Sequences))
                     {
                         continue;
                     }
@@ -187,7 +185,7 @@ namespace NIMEngine.Sequence
             }
         }
 
-        public static void StartGeneratePlaceholder(this UnitGroup Item,Translator TranslatorRef,P_Language From, P_Language To, ref Dictionary<string, UnitSequence> Sequences, 
+        public static void StartGeneratePlaceholder(this UnitGroup Item,P_Language From, P_Language To, ref Dictionary<string, UnitSequence> Sequences, 
          bool ForceReplace, bool ForceReplaceProtected)
         {
             for (int i = 0; i < Item.Units.Count; i++)
@@ -210,7 +208,7 @@ namespace NIMEngine.Sequence
 
                     NPreTranslateCall.SendString = Source;
 
-                    Source = Preprocessor.GeneratePlaceholderText(TranslatorRef.LastLoadFileName, From, To, Source, GetUnit.Type, out CanTrans, ForceReplace, ForceReplaceProtected);
+                    Source = Preprocessor.GeneratePlaceholderText(NIM_Engine.LastLoadFileName, From, To, Source, GetUnit.Type, out CanTrans, ForceReplace, ForceReplaceProtected);
 
                     CustomWords.Clear();
                     foreach (var GetWord in Preprocessor.ReplaceTags)
@@ -240,7 +238,7 @@ namespace NIMEngine.Sequence
                         GetUnit.Translated = Sequences[GetUnit.Key].Data;
                         Sequences[GetUnit.Key].CanSkip = true;
 
-                        TranslatorRef.AddAIMemory(GetUnit.GetRealOriginal(), Sequences[GetUnit.Key].Data);
+                        NIM_Engine.AddAIMemory(From,To,GetUnit.GetRealOriginal(), Sequences[GetUnit.Key].Data);
                     }
                     else
                     {

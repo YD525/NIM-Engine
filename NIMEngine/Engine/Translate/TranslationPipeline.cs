@@ -162,7 +162,7 @@ namespace NIMEngine.Translate
             List<string> models = new List<string>();
             cancellationToken.ThrowIfCancellationRequested();
             return Task.Run(
-                () => _translator.TranslateSingle(request.Parameters, cancellationToken,ref models),
+                () => _translator.EngineCore?.Translate(request, cancellationToken,ref models),
                 cancellationToken);
         }
     }

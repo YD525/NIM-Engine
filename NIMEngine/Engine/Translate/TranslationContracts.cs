@@ -8,39 +8,6 @@ using NIMEngine.Unit;
 namespace NIMEngine.Translate
 {
     /// <summary>
-    /// Describes one domain translation request without exposing provider transport or persistence types.
-    /// </summary>
-    public sealed class TranslationRequest
-    {
-        /// <summary>
-        /// Creates a request for an existing translation parameter set.
-        /// </summary>
-        /// <param name="parameters">The units and preprocessing options to translate.</param>
-        /// <param name="from">The source language.</param>
-        /// <param name="to">The target language.</param>
-        /// <param name="aiParameter">The optional provider-neutral AI instruction.</param>
-        public TranslationRequest(TranslationContext parameters, P_Language from, P_Language to, string aiParameter)
-        {
-            Parameters = parameters ?? throw new ArgumentNullException(nameof(parameters));
-            From = from;
-            To = to;
-            AIParameter = aiParameter;
-        }
-
-        /// <summary>Gets the units and preprocessing options to translate.</summary>
-        public TranslationContext Parameters { get; }
-
-        /// <summary>Gets the source language.</summary>
-        public P_Language From { get; }
-
-        /// <summary>Gets the target language.</summary>
-        public P_Language To { get; }
-
-        /// <summary>Gets the optional provider-neutral AI instruction.</summary>
-        public string AIParameter { get; }
-    }
-
-    /// <summary>
     /// Translates domain requests independently from scheduling and persistence policy.
     /// </summary>
     public interface ITranslationProvider

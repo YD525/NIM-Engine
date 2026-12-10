@@ -14,6 +14,8 @@ using NIMEngine.Language;
 using NIMEngine.Memory;
 using NIMEngine.Platform;
 using NIMEngine.Translate;
+using NIMEngine.Common;
+using System.Resources;
 
 namespace NIMEngine
 {
@@ -208,6 +210,53 @@ namespace NIMEngine
             KeyManage.Instance = new KeyManage();
             KeyManage.Instance.Init();
         }
+
+        private static int FileUniqueKey = 0;
+        public static string LastLoadFileName = "";
+        public static void LoadFile(string FilePath)
+        {
+            UniqueKeyItem NewKey = new UniqueKeyItem();
+            FileUniqueKey = UniqueKeyHelper.AddItemByReturn(ref NewKey, FilePath);
+            LastLoadFileName = NewKey.FileName;
+        }
+
+        public static int CalcTranslatedCount(int Addition,P_Language To)
+        {
+            if (LastLoadFileName.Length == 0) return 0;
+            const string SQLOrder = @"SELECT COUNT(*) AS TotalCount
+FROM (
+    SELECT Key
+    FROM LocalTranslation
+    WHERE FileUniqueKey = @fileUniqueKey AND [To] = @to
+    
+    UNION  
+    SELECT Key
+    FROM CloudTranslation
+    WHERE FileUniqueKey = @fileUniqueKey AND [To] = @to
+) AS Combined;";
+
+            int GetCount = P_Convert.ObjToInt(NIM_Engine.LocalDB.ExecuteScalar(
+                SQLOrder,
+                SQLiteBuilder.Parameter("@fileUniqueKey", FileUniqueKey),
+                SQLiteBuilder.Parameter("@to", To.Code)));
+
+            return GetCount + Addition;
+        }
+
+        public static int GetFileUniqueKey()
+        {
+            return FileUniqueKey;
+        }
+
+        public static void AddAIMemory(P_Language From, P_Language To, string Original, string Translated)
+        {
+            AITranslationMemory.Instance.AddTranslation(From, To, Original, Translated);
+        }
+        public static void ClearAICache()
+        {
+            AITranslationMemory.Instance.Clear();
+        }
+
         #endregion
 
         #region PluginApi

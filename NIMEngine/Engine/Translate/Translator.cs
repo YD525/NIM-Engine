@@ -168,7 +168,7 @@ namespace NIMEngine.Translate
             }
         }
 
-        public Aggregation_Core GetAggregationTranslator()
+        public Aggregation_Core GetAggregationCore()
         {
             return this.AggregationCore;
         }
@@ -177,235 +177,20 @@ namespace NIMEngine.Translate
         {
             DataLink.Clear();
         }
-
-        public void ClearAICache()
-        {
-            AITranslationMemory.Instance.Clear();
-        }
-        public List<I_BaseUnit> ChunkTranslationUnit(I_BaseUnit Unit, ref List<UnitChunk> Chunks)
-        {
-            Chunks = new P_Skyrim().ChunkBook(Unit);
-
-            List<I_BaseUnit> Units = new List<I_BaseUnit>();
-            foreach (UnitChunk Chunk in Chunks)
-            {
-                if (!Chunk.IsCode)
-                {
-                    Units.Add(
-                    new BaseUnit(
-                       Unit.FileUniqueKey,
-                       Chunk.Key,
-                       Unit.Type,
-                       Chunk.Data,
-                       string.Empty,
-                       Unit.Emotion,
-                       Unit.Score
-                   ));
-                }
-            }
-
-            return Units;
-        }
-        public UnitGroup Translate(BaseUnit Unit, CancellationToken CancelToken, bool CanSleep = true)
-        {
-            if (AggregationCore.State == TranslationRunState.Running)
-            {
-                this.EngineCore.ResetEngineHealth();
-            }
-            P_Game SetGameType = new P_Game();
-            bool IsBook = false;
-
-            if (P_Skyrim.IsBookContent(Unit, ref SetGameType))
-            {
-                IsBook = true;
-            }
-
-            UnitGroup SetGroup = ToUnitGroup(Unit);
-
-            return Translate(new TranslationContext(SetGroup, IsBook, CanSleep), CancelToken);
-        }
-        /// <summary>
-        /// Translates a parameter set through the configured provider, store, and scheduler.
-        /// </summary>
-        /// <param name="Params">The units and preprocessing options to translate.</param>
-        /// <param name="CancelToken">The token that cancels the translation.</param>
-        /// <returns>The translated unit group.</returns>
-        public UnitGroup Translate(TranslationContext Params, CancellationToken CancelToken)
-        {
-            return TranslateAsync(Params, CancelToken).GetAwaiter().GetResult();
-        }
-
+       
         /// <summary>
         /// Translates a parameter set asynchronously through the configured boundaries.
         /// </summary>
         /// <param name="parameters">The units and preprocessing options to translate.</param>
         /// <param name="cancellationToken">The token that cancels the translation.</param>
         /// <returns>A task containing the translated unit group.</returns>
-        public Task<UnitGroup> TranslateAsync(TranslationContext parameters, CancellationToken cancellationToken)
+        public Task<UnitGroup> TranslateAsync(TranslationRequest parameters, CancellationToken cancellationToken)
         {
-            var request = new TranslationRequest(parameters, _From, _To, CustomAIParam);
             var pipeline = new TranslationPipeline(
                 TranslationProvider,
                 TranslationStore,
                 TranslationScheduler);
-            return pipeline.TranslateAsync(request, cancellationToken);
-        }
-
-        internal UnitGroup TranslateSingle(TranslationContext Params, CancellationToken CancelToken,ref List<string>Models)
-        {
-            if (this._From == this._To)
-            {
-                return Params.Data;
-            }
-
-            UnitGroup SetUnitGroup = Params.Data;
-
-            if (Params.Preprocessor == null)
-            {
-                Params.Preprocessor = this.Preprocessor;
-            }
-
-            if (Params.IsBook)
-            {
-                List<UnitChunk> Chunks = new List<UnitChunk>();
-                List<I_BaseUnit> Units = new List<I_BaseUnit>();
-
-                var GetFrist = SetUnitGroup.GetFrist();
-                List<string> UseModels = new List<string>();
-
-                Units.AddRange(ChunkTranslationUnit(GetFrist, ref Chunks));
-
-                string MergeLine = "";
-
-                if (Chunks.Count > 0)
-                {
-                    //It is necessary to prevent the preceding lines of code from being lost.
-                    foreach (var GetChunk in Chunks)
-                    {
-                        if (GetChunk.IsCode)
-                        {
-                            MergeLine += GetChunk.Data;
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
-                }
-
-                List<UnitGroup> UnitGroups = new List<UnitGroup>();
-                int SetLength = 0;
-
-                UnitGroup NewUnitGroup = new UnitGroup();
-
-                for (int i = 0; i < Units.Count; i++)
-                {
-                    int UnitTokenLen = P_Bucket_Core.CalcTextTokenEstimate(Units[i].Original);
-
-                    if (SetLength + UnitTokenLen < NIM_Engine.Config.BucketLengthLimit)
-                    {
-                        SetLength += UnitTokenLen;
-                        NewUnitGroup.Units.Add(Units[i]);
-                    }
-                    else
-                    {
-                        if (NewUnitGroup.Units.Count > 0)
-                        UnitGroups.Add(NewUnitGroup);
-                        NewUnitGroup = new UnitGroup();
-                        SetLength = UnitTokenLen;
-                        NewUnitGroup.Units.Add(Units[i]);
-                    }
-                }
-                if (NewUnitGroup.Units.Count > 0)
-                {
-                    UnitGroups.Add(NewUnitGroup);
-                    NewUnitGroup = null;
-                }
-
-                List<TranslatedGroup> TranslatedGroups = new List<TranslatedGroup>();
-
-                foreach (var GetGroup in UnitGroups)
-                {
-                    string UseModel = "";
-                    var Result = EngineCore.CallOnce(CancelToken, this,
-                       Params.Preprocessor, GetGroup, _From, _To, CustomAIParam, Params.CanSleep, false, false,ref UseModel);
-
-                    TranslatedGroups.Add(new TranslatedGroup(UseModel,Result.Units));
-                }
-
-                if (Chunks.Count > 0)
-                {
-                    for (int i = 0; i < Chunks.Count; i++)
-                    {
-                        foreach (var GetGroup in TranslatedGroups)
-                        {
-                            foreach (var GetUnit in GetGroup.Units)
-                            {
-                                if (Chunks[i].Key.Equals(GetUnit.Key))
-                                {
-                                    MergeLine += GetUnit.Translated + "\n";
-
-                                    for (int j = i + 1; j < Chunks.Count; j++)
-                                    {
-                                        if (Chunks[j].IsCode)
-                                        {
-                                            MergeLine += Chunks[j].Data;
-                                        }
-                                        else
-                                        {
-                                            break;
-                                        }
-                                    }
-
-                                    break;
-                                }
-                            }
-
-                            if (!UseModels.Contains(GetGroup.Model))
-                            { 
-                              UseModels.Add(GetGroup.Model);
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    foreach (var GetGroup in TranslatedGroups)
-                    {
-                        foreach (var GetUnit in GetGroup.Units)
-                        {
-                            MergeLine += GetUnit.Translated;
-                        }
-
-                        if (!UseModels.Contains(GetGroup.Model))
-                        {
-                            UseModels.Add(GetGroup.Model);
-                        }
-                    }
-                }
-                UnitGroup ReturnItem = new UnitGroup();
-                BaseUnit SingleUnit = new BaseUnit(GetFrist.FileUniqueKey, GetFrist.Key, GetFrist.Type, GetFrist.Original, MergeLine,GetFrist.Emotion, 100);
-
-                ReturnItem.Units.Add(SingleUnit);
-
-                CloudDBCache.AddCache(SingleUnit.FileUniqueKey, SingleUnit.Key, _To, SingleUnit.Original, SingleUnit.Translated, CloudDBCache.ModelsToLine(UseModels));
-
-                Models = UseModels;
-
-                return ReturnItem;
-            }
-            else
-            {
-                string UseModel = "";
-                Models = new List<string>();
-
-                var Result = EngineCore.CallOnce(CancelToken, this,
-                    Params.Preprocessor, SetUnitGroup, _From, _To, CustomAIParam, Params.CanSleep, true, true,ref UseModel);
-
-                Models.Add(UseModel);
-
-                return Result;
-            }
+            return pipeline.TranslateAsync(parameters, cancellationToken);
         }
 
         public void UnifiedSymbols()
@@ -430,71 +215,11 @@ namespace NIMEngine.Translate
                 System.Console.WriteLine($"Error in WriteAllMemoryData: {ex.Message}");
             }
         }
-
-        public void AddAIMemory(string Original, string Translated)
-        {
-            AITranslationMemory.Instance.AddTranslation(this._From, this._To, Original, Translated);
-        }
-        public int CalcTranslatedCount(int Addition)
-        {
-            if (LastLoadFileName.Length == 0) return 0;
-            const string SQLOrder = @"SELECT COUNT(*) AS TotalCount
-FROM (
-    SELECT Key
-    FROM LocalTranslation
-    WHERE FileUniqueKey = @fileUniqueKey AND [To] = @to
-    
-    UNION  
-    SELECT Key
-    FROM CloudTranslation
-    WHERE FileUniqueKey = @fileUniqueKey AND [To] = @to
-) AS Combined;";
-
-            int GetCount = P_Convert.ObjToInt(NIM_Engine.LocalDB.ExecuteScalar(
-                SQLOrder,
-                SQLiteBuilder.Parameter("@fileUniqueKey", FileUniqueKey),
-                SQLiteBuilder.Parameter("@to", _To.Code)));
-
-            return GetCount + Addition;
-        }
-
-        private int FileUniqueKey = 0;
-        public string LastLoadFileName = "";
-        public void LoadFile(string FilePath)
-        {
-            UniqueKeyItem NewKey = new UniqueKeyItem();
-            FileUniqueKey = UniqueKeyHelper.AddItemByReturn(ref NewKey, FilePath);
-            LastLoadFileName = NewKey.FileName;
-        }
-
+       
         public void Close()
         {
-            GetAggregationTranslator()?.Close();
+            GetAggregationCore()?.Close();
             GetLink()?.Clear();
-            FileUniqueKey = 0;
-        }
-        public int GetFileUniqueKey()
-        {
-            return FileUniqueKey;
-        }
-    }
-
-
-    public class TranslationContext
-    {
-        public bool CanSleep; //A thread can be suspended for a certain period of time.
-        public bool IsBook;//Book type requires special handling.
-        public TranslationPreprocessor Preprocessor = null;//Allows passing custom preprocessors.
-        public P_Game GameType = P_Game.Null;//Specify the game type; currently, this feature is only for identification.
-        public UnitGroup Data;//Data that needs to be translated.
-
-        public TranslationContext(UnitGroup Data, bool IsBook, bool CanSleep, TranslationPreprocessor SetPreprocessor = null, P_Game GameType = P_Game.Null)
-        {
-            this.CanSleep = CanSleep;
-            this.IsBook = IsBook;
-            this.Data = Data;
-            this.Preprocessor = SetPreprocessor;
-            this.GameType = GameType;
         }
     }
 }
