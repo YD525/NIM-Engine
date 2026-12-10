@@ -523,7 +523,7 @@ namespace NIMEngine.Unit
             return GenContent;
         }
 
-        public void UpdateLink(I_Translator TranslatorRef)
+        public void UpdateLink(I_TranslatorProvider TranslatorRef)
         {
             for (int i = 0; i < this.Units.Count; i++)
             {

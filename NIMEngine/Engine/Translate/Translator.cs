@@ -15,13 +15,19 @@ using NIMEngine.Language;
 using NIMEngine.Memory;
 using NIMEngine.Sequence;
 using NIMEngine.Unit;
-using static NIMEngine.Engine.P_BucketContainer;
 
 namespace NIMEngine.Translate
 {
-    public class Translator : I_Translator
+    public class Translator : I_TranslatorProvider
     {
-        public string ID = "";
+        #region UniqueID
+        public string ID { get { return _ID; } }
+
+        private string _ID = "";
+
+        #endregion
+
+        #region Lang Get Set
 
         private P_Language _From { get; set; } = new P_Language();
         public string GetFrom()
@@ -69,15 +75,40 @@ namespace NIMEngine.Translate
             return false;
         }
 
+        #endregion
 
-        public string AIParam = null;
-
-        public Engine_Core EngineCore = new Engine_Core();
-        private Aggregation_Core AggregationCore = null;
-
+        #region Pipeline
 
         public TranslationPreprocessor Preprocessor = new TranslationPreprocessor();
 
+        public Engine_Core EngineCore = new Engine_Core();
+
+        private Aggregation_Core AggregationCore = null;
+
+        #region Link
+
+        private I_LinkProvider<string, I_P_String> DataLink { get; } = new P_Dict<string, I_P_String>();
+        public I_LinkProvider<string, I_P_String> GetLink()
+        {
+            return this.DataLink;
+        }
+
+        #endregion
+
+        //Preprocessor
+        //     ↓
+        //AggregationCore
+        //     ↓
+        //EngineCore
+        //     ↓
+        //DataLink
+        //     ↓ ←→
+
+        #endregion
+
+        public string CustomAIParam { get; set; } = null;
+
+        //TranslationProvider Now is Translator Provider From TranslatorHub
         #region A
         /// <summary>Gets or sets the provider used to translate domain requests.</summary>
         public ITranslationProvider TranslationProvider { get; set; }
@@ -89,18 +120,10 @@ namespace NIMEngine.Translate
         public ITranslationScheduler TranslationScheduler { get; set; }
 
         #endregion
-
-        private I_LinkProvider<string, I_P_String> DataLink = new P_Dict<string, I_P_String>();
-        public int MaxTry = 10;
-
-        public I_LinkProvider<string, I_P_String> GetLink()
+        
+        public Translator(string UniqueID, bool ClearCache)
         {
-            return this.DataLink;
-        }
-
-        public Translator(string ID, bool ClearCache)
-        {
-            this.ID = ID;
+            this._ID = UniqueID;
 
             if (AggregationCore == null)
             {
@@ -120,7 +143,7 @@ namespace NIMEngine.Translate
             return new UnitGroup(this,Unit);
         }
 
-        public void Init(List<BaseUnit> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
+        public void Init(List<I_BaseUnit> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
         {
             if (this.AggregationCore != null)
             {
@@ -220,7 +243,7 @@ namespace NIMEngine.Translate
         /// <returns>A task containing the translated unit group.</returns>
         public Task<UnitGroup> TranslateAsync(TranslationContext parameters, CancellationToken cancellationToken)
         {
-            var request = new TranslationRequest(parameters, _From, _To, AIParam);
+            var request = new TranslationRequest(parameters, _From, _To, CustomAIParam);
             var pipeline = new TranslationPipeline(
                 TranslationProvider,
                 TranslationStore,
@@ -305,7 +328,7 @@ namespace NIMEngine.Translate
                 {
                     string UseModel = "";
                     var Result = EngineCore.CallOnce(CancelToken, this,
-                       Params.Preprocessor, GetGroup, _From, _To, AIParam, Params.CanSleep, false, false,ref UseModel);
+                       Params.Preprocessor, GetGroup, _From, _To, CustomAIParam, Params.CanSleep, false, false,ref UseModel);
 
                     TranslatedGroups.Add(new TranslatedGroup(UseModel,Result.Units));
                 }
@@ -377,7 +400,7 @@ namespace NIMEngine.Translate
                 Models = new List<string>();
 
                 var Result = EngineCore.CallOnce(CancelToken, this,
-                    Params.Preprocessor, SetUnitGroup, _From, _To, AIParam, Params.CanSleep, true, true,ref UseModel);
+                    Params.Preprocessor, SetUnitGroup, _From, _To, CustomAIParam, Params.CanSleep, true, true,ref UseModel);
 
                 Models.Add(UseModel);
 
