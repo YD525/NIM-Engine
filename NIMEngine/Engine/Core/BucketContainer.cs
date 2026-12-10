@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using NIM_Plugin.Engine.Unit;
 using NIMEngine.Engine.Core;
 using NIMEngine.Language;
 using NIMEngine.Translate;
@@ -9,6 +10,7 @@ using NIMEngine.Unit;
 
 namespace NIMEngine.Engine
 {
+    public delegate List<BaseUnit> CheckLinks(List<BaseUnit> TempUnits, BaseUnit Unit);
     public class P_BucketContainer
     {
         public HashSet<string> AddedKeys = new HashSet<string>();
@@ -49,7 +51,6 @@ namespace NIMEngine.Engine
             return null;
         }
 
-        public delegate List<BaseUnit> CheckLinks(List<BaseUnit> TempUnits, BaseUnit Unit);
         public CheckLinks CheckLinksEvent = null;
 
         public void Clear()
@@ -219,10 +220,33 @@ namespace NIMEngine.Engine
         }
 
         public Translator TranslatorRef;
-        public P_BucketContainer(Translator TranslatorRef, List<BaseUnit> BaseUnits)
+        public P_BucketContainer(Translator TranslatorRef, List<I_BaseUnit> BaseUnits)
         {
             this.TranslatorRef = TranslatorRef;
-            this.TempUnits.AddRange(BaseUnits);
+
+            foreach (var GetUnit in BaseUnits)
+            {
+                if (GetUnit is BaseUnit)
+                {
+                    this.TempUnits.Add((BaseUnit)GetUnit);
+                }
+                else
+                {
+                    this.TempUnits.Add(new BaseUnit
+                    {
+                        FileUniqueKey = GetUnit.FileUniqueKey,
+                        Score = GetUnit.Score,
+                        Key = GetUnit.Key,
+                        Type = GetUnit.Type,
+                        Original = GetUnit.Original,
+                        Translated = GetUnit.Translated,
+                        Emotion = GetUnit.Emotion,
+                        Head = GetUnit.Head,
+                        TempSim = GetUnit.TempSim,
+                        IsFilled = GetUnit.IsFilled
+                    });
+                }
+            }
         }
 
         public void Build()
