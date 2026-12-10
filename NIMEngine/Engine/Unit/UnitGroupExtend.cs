@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 using NIM_Plugin.Engine.Unit;
+using NIMEngine.Language;
 using NIMEngine.Memory;
 using NIMEngine.Sequence;
 using NIMEngine.Translate;
@@ -57,6 +58,9 @@ namespace NIMEngine.Unit
 
         public static void UpdateAIMemory(this UnitGroup Item, Translator TranslatorRef, Dictionary<string, UnitSequence> Sequences)
         {
+            var From_Lang = LanguageHub.GetLang(TranslatorRef.GetFrom());
+            var To_Lang = LanguageHub.GetLang(TranslatorRef.GetTo());
+
             Item.IsMemoryCreated = true;
 
             for (int i = 0; i < Item.Units.Count; i++)
@@ -65,7 +69,7 @@ namespace NIMEngine.Unit
 
                 if (GetUnit.Translated.Trim().Length > 0)
                 {
-                    AITranslationMemory.Instance.AddTranslation(TranslatorRef.From, TranslatorRef.To, GetUnit.GetRealOriginal(), GetUnit.Translated);
+                    AITranslationMemory.Instance.AddTranslation(From_Lang, To_Lang, GetUnit.GetRealOriginal(), GetUnit.Translated);
                 }
             }
         }
