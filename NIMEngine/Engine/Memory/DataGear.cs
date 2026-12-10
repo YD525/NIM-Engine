@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using NIM_Plugin.Link;
 
 namespace NIMEngine.Memory
 {
@@ -49,7 +50,7 @@ namespace NIMEngine.Memory
             }
         }
     }
-    public class P_Dict<TKey, TValue>
+    public class P_Dict<TKey, TValue> : I_LinkProvider<TKey, TValue>
     {
         private object GlobalLock = new object();
         private Dictionary<TKey, int> DictData = new Dictionary<TKey, int>();
