@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using NIM_Plugin.Engine.Unit;
+using NIM_Plugin.Translate;
 using NIMEngine.Engine.Core;
 using NIMEngine.Language;
 using NIMEngine.Translate;
@@ -219,8 +220,8 @@ namespace NIMEngine.Engine
             MarkHeadsPercent = 20;
         }
 
-        public Translator TranslatorRef;
-        public P_BucketContainer(Translator TranslatorRef, List<I_BaseUnit> BaseUnits)
+        public I_TranslatorProvider TranslatorRef;
+        public P_BucketContainer(I_TranslatorProvider TranslatorRef, List<I_BaseUnit> BaseUnits)
         {
             this.TranslatorRef = TranslatorRef;
 
