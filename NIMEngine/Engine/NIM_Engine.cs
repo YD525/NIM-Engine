@@ -17,17 +17,6 @@ using NIMEngine.Translate;
 
 namespace NIMEngine
 {
-    public enum EngineEvent
-    {
-        LoadPlugins,
-        LoadDatabase,
-        LoadEngineData,
-        LoadTranslationHistory,
-        LoadAutocompleteFiles,
-        LoadNodes,
-        LoadLanguages,
-        LoadReaders
-    }
     public class NIM_Engine : Engine_Config
     {
         public static string Version = "3.3.9.6";
@@ -38,11 +27,16 @@ namespace NIMEngine
         /// </summary>
         public static P_SQLite LocalDB = new P_SQLite();
 
-        public static void Init(string StartupPath,Action<EngineEvent> StepAction = null)
+        private static void SetStep(Engine_Method Method, Action<string> StepAction)
+        {
+            StepAction?.Invoke(Method.ToString());
+        }
+
+        public static void Init(string StartupPath,Action<string> Step = null)
         {
             CurrentPath = StartupPath;
 
-            StepAction?.Invoke(EngineEvent.LoadPlugins);
+            SetStep(Engine_Method.LoadPlugins, Step);
             {          
                 NIM_Engine.LoadConfig();
                 ProxyCenter.SetProxy();
@@ -54,7 +48,7 @@ namespace NIMEngine
 
             List<I_Database> PluginDBCalls = new List<I_Database>();
 
-            StepAction?.Invoke(EngineEvent.LoadDatabase);
+            SetStep(Engine_Method.InitDatabase, Step);
             {
                 string DBFilePath = GetFullPath(@"\Engine.db");
                 if (!File.Exists(DBFilePath))
@@ -100,8 +94,8 @@ namespace NIMEngine
                     }
                 }
             }
-            
-            StepAction?.Invoke(EngineEvent.LoadNodes);
+
+            SetStep(Engine_Method.LoadNodes, Step);
             {
                 PlatformHub.Init(
                    PluginHub.Instance.Dispatch(0, Engine_Method.LoadNodes)
@@ -109,8 +103,8 @@ namespace NIMEngine
 
                 ReSetApiKeyData();
             }
-           
-            StepAction?.Invoke(EngineEvent.LoadLanguages);
+
+            SetStep(Engine_Method.LoadLanguages, Step);
             {
                 LanguageHub.Init(
                    PluginHub.Instance.Dispatch(0, Engine_Method.LoadLanguages)
@@ -119,21 +113,21 @@ namespace NIMEngine
                 PluginApi.FindLanguageByNameHandler += LanguageHub.GetI_Lang;
             }
 
-            StepAction?.Invoke(EngineEvent.LoadAutocompleteFiles);
+            SetStep(Engine_Method.LoadTextAutoComplete,Step);
             {
                 WordAutoComplete.DatabaseDirectory = GetFullPath(NIMPlugin.PluginsPath);
                 WordAutoComplete.Init();
                 PluginHub.Instance.Dispatch(0, Engine_Method.LoadTextAutoComplete);
             }
 
-            StepAction?.Invoke(EngineEvent.LoadReaders);
+            SetStep(Engine_Method.LoadReaders,Step);
             {
                 P_ModReader.Init(
                     PluginHub.Instance.Dispatch(0, Engine_Method.LoadReaders)
                 );
             }
 
-            StepAction?.Invoke(EngineEvent.LoadEngineData);
+            SetStep(Engine_Method.LoadEngineData,Step);
             {
                 AdvancedDictionary.Init();
                 CloudDBCache.Init();
