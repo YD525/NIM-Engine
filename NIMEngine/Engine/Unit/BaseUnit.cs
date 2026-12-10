@@ -17,7 +17,6 @@ namespace NIMEngine.Unit
         }
     }
 
-
     public class BaseUnit
     {
         public int FileUniqueKey = 0;
@@ -72,7 +71,7 @@ namespace NIMEngine.Unit
             return string.Copy(this.RealOriginal);
         }
 
-        public UnitContext<BaseUnit> ApplyStateChange(string TranslatorID, UnitTranslationState State)
+        public UnitEvent<BaseUnit> ApplyStateChange(string TranslatorID, UnitTranslationState State)
         {
             if (EngineEvents.SetBaseUnitStateChangedCallback != null)
             {
@@ -100,29 +99,25 @@ namespace NIMEngine.Unit
                 }
                 else
                 {
-                    Mutation = new UnitContext<BaseUnit>();
+                    Mutation = new UnitEvent<BaseUnit>();
                     Mutation.Key = this.Key;
                 }
 
                 return Mutation;
             }
 
-            return new UnitContext<BaseUnit>();
+            return new UnitEvent<BaseUnit>();
         }
 
         public void ReSet()
         {
             this.Original = this.RealOriginal;
         }
-       
-    }
 
-    public static class BaseUnitExtend
-    {
-        public static HashSet<string> ExtractTokens(this BaseUnit Unit,Translator TranslatorRef)
+        public HashSet<string> ExtractTokens(Translator TranslatorRef)
         {
-            return TextTokenizer.BuildTokenSignature(TranslatorRef.From, Unit.Original, 0);
+            return TextTokenizer.BuildTokenSignature(TranslatorRef.From, this.Original, 0);
         }
-    }
 
+    }
 }

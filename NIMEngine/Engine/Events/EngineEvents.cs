@@ -3,7 +3,7 @@ using NIMEngine.Unit;
 
 namespace NIMEngine.Events
 {
-    public class UnitContext<T>
+    public class UnitEvent<T>
     {
         public T Data;
         public string Key = "";
@@ -14,7 +14,7 @@ namespace NIMEngine.Events
         public int Sign = 0;
         public int Index = 0;
     }
-    public class GroupContext
+    public class GroupEvents
     {
         public Dictionary<string, Signal> ControlSignals = new Dictionary<string, Signal>();
 
@@ -55,7 +55,7 @@ namespace NIMEngine.Events
         public delegate void SetData(int Sign,object Any);
 
         public static OnUnitStateChanged SetBaseUnitStateChangedCallback = null;
-        public delegate UnitContext<BaseUnit> OnUnitStateChanged(string TranslatorID, BaseUnit Item, UnitTranslationState State);
+        public delegate UnitEvent<BaseUnit> OnUnitStateChanged(string TranslatorID, BaseUnit Item, UnitTranslationState State);
 
         public static BookTranslateCallback SetBookTranslateCallback = null;
 
