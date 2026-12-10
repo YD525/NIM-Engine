@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using NIM_Plugin.Engine.Unit;
 using NIMEngine.Engine;
 using NIMEngine.Language;
 using NIMEngine.Translate;
@@ -414,7 +415,7 @@ namespace NIMEngine.Memory
                 return new List<string>();
             }
 
-            BaseUnit Head = (HeadSource.Units.Count > 0) ? HeadSource.Units[0] : null;
+            I_BaseUnit Head = (HeadSource.Units.Count > 0) ? HeadSource.Units[0] : null;
 
             if (Head == null)
                 return new List<string>();

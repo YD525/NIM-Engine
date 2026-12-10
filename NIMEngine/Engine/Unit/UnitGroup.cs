@@ -302,13 +302,13 @@ namespace NIMEngine.Unit
         }
     }
 
-    public class ConfirmPasser
+    public class ConfirmPasser : I_ConfirmPasser
     {
         private List<I_BaseUnit> ParentRef = new List<I_BaseUnit>();
-        public List<I_BaseUnit> Units = new List<I_BaseUnit>();
-        public List<I_NeedConfirm> NeedConfirms = new List<I_NeedConfirm>();
+        public List<I_BaseUnit> Units { get; } = new List<I_BaseUnit>();
+        public List<I_NeedConfirm> NeedConfirms { get; } = new List<I_NeedConfirm>();
 
-        public bool Empty = false;
+        public bool Empty { get; set; } = false;
 
         private Dictionary<string, List<int>> TagIdToUnitIndices = new Dictionary<string, List<int>>();
 
@@ -383,7 +383,7 @@ namespace NIMEngine.Unit
             return true;
         }
 
-        public ConfirmPasser AnalysisContent(string Content)
+        public I_ConfirmPasser AnalysisContent(string Content)
         {
             ConfirmPasser WaitConfirm = this;
 
@@ -429,7 +429,7 @@ namespace NIMEngine.Unit
         public bool IsUnrelated = false;
         public volatile bool IsMemoryCreated = false;
 
-        public ConfirmPasser ConfirmPasser = null;
+        public I_ConfirmPasser ConfirmPasser = null;
 
         public void BatchProc(int State)
         {
@@ -501,7 +501,7 @@ namespace NIMEngine.Unit
             return ConfirmPasser.GenContent(ref CanTrans, this.IsLink, NIM_Engine.Config.PreserveConversationContext);
         }
 
-        public ConfirmPasser AnalysisContent(string Content)
+        public I_ConfirmPasser AnalysisContent(string Content)
         {
             return ConfirmPasser.AnalysisContent(Content);
         }

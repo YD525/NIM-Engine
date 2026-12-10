@@ -14,6 +14,7 @@ using System.Linq;
 using System;
 using NIM_Plugin.Interface.Events;
 using NIM_Plugin.Engine.Unit;
+using NIM_Plugin.Interface.Engine.Unit;
 
 public class EngineCore
 {
@@ -262,7 +263,7 @@ public class EngineCore
                     CurrentEngine.BeginSleep(CancelToken);
                 }
 
-                ConfirmPasser Passer = Item.AnalysisContent(GetTrans);
+                I_ConfirmPasser Passer = Item.AnalysisContent(GetTrans);
 
                 List<I_BaseUnit> NotPassUnits = new List<I_BaseUnit>();
                 List<I_BaseUnit> PassUnits = new List<I_BaseUnit>();

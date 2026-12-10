@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
+using NIM_Plugin.Engine.Unit;
 using NIMEngine.Memory;
 using NIMEngine.Sequence;
 using NIMEngine.Translate;
@@ -16,7 +17,7 @@ namespace NIMEngine.Unit
         {
             for (int i = 0; i < Item.Units.Count; i++)
             {
-                BaseUnit GetUnit = Item.Units[i];
+                I_BaseUnit GetUnit = Item.Units[i];
 
                 var Link = TranslatorRef.GetLink();
 
