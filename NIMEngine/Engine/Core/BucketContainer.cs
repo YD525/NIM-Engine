@@ -226,26 +226,7 @@ namespace NIMEngine.Engine
 
             foreach (var GetUnit in BaseUnits)
             {
-                if (GetUnit is BaseUnit)
-                {
-                    this.TempUnits.Add((BaseUnit)GetUnit);
-                }
-                else
-                {
-                    this.TempUnits.Add(new BaseUnit
-                    {
-                        FileUniqueKey = GetUnit.FileUniqueKey,
-                        Score = GetUnit.Score,
-                        Key = GetUnit.Key,
-                        Type = GetUnit.Type,
-                        Original = GetUnit.Original,
-                        Translated = GetUnit.Translated,
-                        Emotion = GetUnit.Emotion,
-                        Head = GetUnit.Head,
-                        TempSim = GetUnit.TempSim,
-                        IsFilled = GetUnit.IsFilled
-                    });
-                }
+                this.TempUnits.Add(BaseUnit.ToBaseUnit(GetUnit));
             }
         }
 
