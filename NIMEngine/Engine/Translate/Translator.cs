@@ -138,11 +138,6 @@ namespace NIMEngine.Translate
             SetTo(P_Language.English.Name);
         }
 
-        public UnitGroup ToUnitGroup(BaseUnit Unit)
-        {
-            return new UnitGroup(this,Unit);
-        }
-
         public void Init(List<I_BaseUnit> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
         {
             if (this.AggregationCore != null)
