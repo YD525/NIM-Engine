@@ -1,4 +1,5 @@
-﻿using NIMEngine.Engine;
+﻿using NIM_Plugin.Engine.Unit;
+using NIMEngine.Engine;
 using NIMEngine.Unit;
 using System.Collections.Generic;
 
@@ -59,7 +60,7 @@ namespace NIMEngine.Game
             return null;
         }
 
-        public List<UnitChunk> ChunkBook(BaseUnit Unit)
+        public List<UnitChunk> ChunkBook(I_BaseUnit Unit)
         {
             List<UnitChunk> UnitChunks = new List<UnitChunk>();
             if (!IsInit)

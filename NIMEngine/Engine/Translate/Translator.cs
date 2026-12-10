@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using NIM_Plugin.Engine.Unit;
 using NIM_Plugin.Link;
 using NIM_Plugin.Translate;
 using NIMEngine.ADO;
@@ -40,10 +41,10 @@ namespace NIMEngine.Translate
 
         public readonly object LinkSetLock = new object();
 
-        private I_LinkProvider<string, P_String> DataLink = new P_Dict<string,P_String>();
+        private I_LinkProvider<string, I_PString> DataLink = new P_Dict<string, I_PString>();
         public int MaxTry = 10;
 
-        public I_LinkProvider<string, P_String> GetLink()
+        public I_LinkProvider<string, I_PString> GetLink()
         {
             return this.DataLink;
         }
@@ -109,11 +110,11 @@ namespace NIMEngine.Translate
         {
             AITranslationMemory.Instance.Clear();
         }
-        public List<BaseUnit> ChunkTranslationUnit(BaseUnit Unit, ref List<UnitChunk> Chunks)
+        public List<I_BaseUnit> ChunkTranslationUnit(I_BaseUnit Unit, ref List<UnitChunk> Chunks)
         {
             Chunks = new P_Skyrim().ChunkBook(Unit);
 
-            List<BaseUnit> Units = new List<BaseUnit>();
+            List<I_BaseUnit> Units = new List<I_BaseUnit>();
             foreach (UnitChunk Chunk in Chunks)
             {
                 if (!Chunk.IsCode)
@@ -195,7 +196,7 @@ namespace NIMEngine.Translate
             if (Params.IsBook)
             {
                 List<UnitChunk> Chunks = new List<UnitChunk>();
-                List<BaseUnit> Units = new List<BaseUnit>();
+                List<I_BaseUnit> Units = new List<I_BaseUnit>();
 
                 var GetFrist = SetUnitGroup.GetFrist();
                 List<string> UseModels = new List<string>();
@@ -339,7 +340,7 @@ namespace NIMEngine.Translate
         {
             try
             {
-                DataLink.CheckLinks(new Action<string,P_String,bool>((Key,Value,Unique) =>
+                DataLink.CheckLinks(new Action<string,I_PString,bool>((Key,Value,Unique) =>
                 {
                     var SetValue = Value.String.Trim();
                     try

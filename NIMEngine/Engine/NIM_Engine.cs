@@ -140,6 +140,8 @@ namespace NIMEngine
                 {
                     GetDBCall.OnBound();
                 }
+
+                PluginHub.Instance.Dispatch(0, Engine_Method.LoadEngineData);
             }
         }
 

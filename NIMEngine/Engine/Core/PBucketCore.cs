@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using NIM_Plugin.Engine.Unit;
 using NIMEngine.Sequence;
 using NIMEngine.Unit;
 
@@ -24,7 +25,7 @@ namespace NIMEngine.Engine.Core
                 Group.Key = Units.Count > 0 ? Units[0].Key : string.Empty;
             }
 
-            Group.Units = new List<BaseUnit>(Units);
+            Group.Units = new List<I_BaseUnit>(Units);
             Group.Bucket = Bucket;
 
             return Group;

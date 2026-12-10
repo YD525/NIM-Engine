@@ -1,24 +1,27 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using NIM_Plugin.Engine.Unit;
+using NIM_Plugin.Interface.Events;
 using NIMEngine.Unit;
 
 namespace NIMEngine.Events
 {
-    public class UnitEvent<T>
+    public class UnitEvent<T> : I_UnitEvent<T>
     {
-        public T Data;
-        public string Key = "";
-        public Signal ControlSignal = new Signal();
+        public T Data { get; set; }
+        public string Key { get; set; } = "";
+        public I_Signal ControlSignal { get; set; } = new Signal();
     }
-    public class Signal
+    public class Signal : I_Signal
     {
-        public int Sign = 0;
-        public int Index = 0;
+        public int Sign { get; set; } = 0;
+        public int Index { get; set; } = 0;
     }
-    public class GroupEvents
+    public class GroupEvents : I_GroupEvents
     {
-        public Dictionary<string, Signal> ControlSignals = new Dictionary<string, Signal>();
+        public Dictionary<string, I_Signal> ControlSignals { get; set; } = new Dictionary<string, I_Signal>();
 
-        public void AddSign(string Key, Signal Item)
+        public void AddSign(string Key, I_Signal Item)
         {
             ControlSignals[Key] = Item;
         }
@@ -49,28 +52,14 @@ namespace NIMEngine.Events
             return true;
         }
     }
-    public class EngineEvents
+    public class EngineEvents<T> : I_EngineEventProvider<T>
     {
-        public static SetData SetDataCall = null;
-        public delegate void SetData(int Sign,object Any);
+        public static I_EngineEventProvider<T> Instance { get; } = new EngineEvents<T>();
 
-        public static OnUnitStateChanged SetBaseUnitStateChangedCallback = null;
-        public delegate UnitEvent<BaseUnit> OnUnitStateChanged(string TranslatorID, BaseUnit Item, UnitTranslationState State);
+        public Action<int, object> SetDataCall { get; set; }
 
-        public static BookTranslateCallback SetBookTranslateCallback = null;
+        public Func<string, I_BaseUnit, UnitTranslationState, I_UnitEvent<T>> SetBaseUnitStateChangedCallback { get; set; }
 
-        public delegate void BookTranslateCallback(string Key,string CurrentText);
-    }
-    public enum UnitTranslationState
-    {
-        None = 0,
-        Created = 1,               
-        Preparing = 3,
-        Skipped = 5,
-        GeneratePlaceholder = 6,
-        Translating = 7,      
-        Completed = 8,
-        Queued = 9,
-        Failed = 10 
+        public Action<string, string> SetBookTranslateCallback { get; set; }
     }
 }
