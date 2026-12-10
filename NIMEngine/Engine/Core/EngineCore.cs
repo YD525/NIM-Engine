@@ -94,7 +94,7 @@ public class Engine_Core
         if (P_Skyrim.IsBookContent(BaseUnit.ToBaseUnit(Params.Data.Units[0]), ref SetGameType))
         {
             List<UnitChunk> Chunks = new List<UnitChunk>();
-            List<I_BaseUnit> Units = new List<I_BaseUnit>();
+            List<BaseUnit> Units = new List<BaseUnit>();
 
             var GetFrist = SetUnitGroup.GetFrist();
             List<string> UseModels = new List<string>();
@@ -403,11 +403,11 @@ public class Engine_Core
         }
     }
 
-    public List<I_BaseUnit> ChunkTranslationUnit(I_BaseUnit Unit, ref List<UnitChunk> Chunks)
+    public List<BaseUnit> ChunkTranslationUnit(BaseUnit Unit, ref List<UnitChunk> Chunks)
     {
         Chunks = new P_Skyrim().ChunkBook(Unit);
 
-        List<I_BaseUnit> Units = new List<I_BaseUnit>();
+        List<BaseUnit> Units = new List<BaseUnit>();
         foreach (UnitChunk Chunk in Chunks)
         {
             if (!Chunk.IsCode)
@@ -497,10 +497,10 @@ public class Engine_Core
                     CurrentEngine.BeginSleep(CancelToken);
                 }
 
-                I_ConfirmPasser Passer = Item.AnalysisContent(GetTrans);
+                ConfirmPasser Passer = Item.AnalysisContent(GetTrans);
 
-                List<I_BaseUnit> NotPassUnits = new List<I_BaseUnit>();
-                List<I_BaseUnit> PassUnits = new List<I_BaseUnit>();
+                List<BaseUnit> NotPassUnits = new List<BaseUnit>();
+                List<BaseUnit> PassUnits = new List<BaseUnit>();
 
                 bool IsDeepL = CurrentEngine.Name.Equals("DeepL");
 

@@ -11,9 +11,9 @@ namespace NIMEngine.Unit
     public class TranslatedGroup
     {
         public string Model = "";
-        public List<I_BaseUnit> Units;
+        public List<BaseUnit> Units;
        
-        public TranslatedGroup(string Model, List<I_BaseUnit> Units)
+        public TranslatedGroup(string Model, List<BaseUnit> Units)
         {
             this.Model = Model;
             this.Units = Units;
