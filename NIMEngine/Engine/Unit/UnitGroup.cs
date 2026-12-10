@@ -9,19 +9,14 @@ using NIMEngine.Common;
 using NIMEngine.Engine;
 using System.Web;
 using System.Text;
+using NIM_Plugin.Interface.Events;
+using NIM_Plugin.Engine.Unit;
+using NIM_Plugin.Interface.Engine.Unit;
+using NIMEngine.Memory;
+using NIM_Plugin.Translate;
 
 namespace NIMEngine.Unit
 {
-    public class NeedConfirm
-    {
-        public string Id = "";
-        public string Result = "";
-        public NeedConfirm(string Id, string Result)
-        {
-            this.Id = Id;
-            this.Result = Result;
-        }
-    }
 
     /// <summary>
     /// Buffered cryptographically secure random source.
@@ -167,7 +162,7 @@ namespace NIMEngine.Unit
         /// Counts how many tag IDs Generate will actually emit,
         /// so the allocator is sized exactly and IDs stay as short as possible.
         /// </summary>
-        private static int CountRequiredIds(List<BaseUnit> Units, bool IsLink, bool ShowTranslated, bool EnableDeduplication)
+        private static int CountRequiredIds(List<I_BaseUnit> Units, bool IsLink, bool ShowTranslated, bool EnableDeduplication)
         {
             int Count = 0;
             HashSet<string> Seen = new HashSet<string>();
@@ -200,7 +195,7 @@ namespace NIMEngine.Unit
             return Count;
         }
 
-        public GenerationResult Generate(List<BaseUnit> Units, bool IsLink, bool ShowTranslated)
+        public GenerationResult Generate(List<I_BaseUnit> Units, bool IsLink, bool ShowTranslated)
         {
             Dictionary<string, List<int>> TagIdToUnitIndices = new Dictionary<string, List<int>>();
             StringBuilder HtmlBuilder = new StringBuilder();
@@ -296,17 +291,28 @@ namespace NIMEngine.Unit
         }
     }
 
+    public class NeedConfirm : I_NeedConfirm
+    {
+        public string Id { get; set; } = "";
+        public string Result { get; set; } = "";
+        public NeedConfirm(string Id, string Result)
+        {
+            this.Id = Id;
+            this.Result = Result;
+        }
+    }
+
     public class ConfirmPasser
     {
-        private List<BaseUnit> ParentRef = new List<BaseUnit>();
-        public List<BaseUnit> Units = new List<BaseUnit>();
-        public List<NeedConfirm> NeedConfirms = new List<NeedConfirm>();
+        private List<I_BaseUnit> ParentRef = new List<I_BaseUnit>();
+        public List<I_BaseUnit> Units = new List<I_BaseUnit>();
+        public List<I_NeedConfirm> NeedConfirms = new List<I_NeedConfirm>();
 
         public bool Empty = false;
 
         private Dictionary<string, List<int>> TagIdToUnitIndices = new Dictionary<string, List<int>>();
 
-        public ConfirmPasser(List<BaseUnit> Units)
+        public ConfirmPasser(List<I_BaseUnit> Units)
         {
             ParentRef = Units;
             this.Units.AddRange(Units);
@@ -323,7 +329,7 @@ namespace NIMEngine.Unit
             return Result.Html;
         }
 
-        public bool TryPass(ref List<BaseUnit> NotPassUnits, ref List<BaseUnit> PassUnits, bool IsDeepL)
+        public bool TryPass(ref List<I_BaseUnit> NotPassUnits, ref List<I_BaseUnit> PassUnits, bool IsDeepL)
         {
             if (this.Empty)
             {
@@ -351,8 +357,8 @@ namespace NIMEngine.Unit
                 }
             }
 
-            NotPassUnits = new List<BaseUnit>();
-            PassUnits = new List<BaseUnit>();
+            NotPassUnits = new List<I_BaseUnit>();
+            PassUnits = new List<I_BaseUnit>();
 
             for (int i = 0; i < Units.Count; i++)
             {
@@ -414,7 +420,7 @@ namespace NIMEngine.Unit
     public class UnitGroup
     {
         public string Key = "";
-        public List<BaseUnit> Units = new List<BaseUnit>();
+        public List<I_BaseUnit> Units = new List<I_BaseUnit>();
         public AggregationMode Mode = AggregationMode.Null;
         public bool IsLink = false;
 
@@ -453,7 +459,7 @@ namespace NIMEngine.Unit
             Init(TranslatorRef, 0, SingleUnit, AggregationMode.Single);
         }
 
-        public BaseUnit GetFrist()
+        public I_BaseUnit GetFrist()
         {
             if (Units.Count > 0)
             {
@@ -479,7 +485,7 @@ namespace NIMEngine.Unit
             }
         }
 
-        public void AddUnit(BaseUnit Unit)
+        public void AddUnit(I_BaseUnit Unit)
         {
             Units.Add(Unit);
         }
@@ -500,14 +506,14 @@ namespace NIMEngine.Unit
             return ConfirmPasser.AnalysisContent(Content);
         }
 
-        public GroupEvents ApplyStateChange(string TranslatorID, UnitTranslationState State)
+        public I_GroupEvents ApplyStateChange(string TranslatorID, UnitTranslationState State)
         {
             GroupEvents GenContent = new GroupEvents();
 
-            if (EngineEvents.SetBaseUnitStateChangedCallback != null)
+            if (EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback != null)
                 for (int i = 0; i < this.Units.Count; i++)
                 {
-                    UnitEvent<BaseUnit> Data = this.Units[i].ApplyStateChange(TranslatorID, State);
+                    I_UnitEvent<I_BaseUnit> Data = this.Units[i].ApplyStateChange(TranslatorID, State);
                     if (Data != null)
                     {
                         GenContent.AddSign(Data.Key, Data.ControlSignal);
@@ -515,6 +521,18 @@ namespace NIMEngine.Unit
                 }
 
             return GenContent;
+        }
+
+        public void UpdateLink(I_Translator TranslatorRef)
+        {
+            for (int i = 0; i < this.Units.Count; i++)
+            {
+                I_BaseUnit GetUnit = this.Units[i];
+
+                var Link = TranslatorRef.GetLink();
+
+                Link[GetUnit.Key] = new P_String(GetUnit.Translated, 0);
+            }
         }
     }
 }

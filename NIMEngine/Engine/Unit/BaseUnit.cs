@@ -2,34 +2,36 @@
 using System.Collections.Generic;
 using NIMEngine.Events;
 using NIMEngine.Translate;
+using NIM_Plugin.Interface.Events;
+using NIM_Plugin.Engine.Unit;
 
 namespace NIMEngine.Unit
 {
     public class TranslatedGroup
     {
         public string Model = "";
-        public List<BaseUnit> Units;
+        public List<I_BaseUnit> Units;
        
-        public TranslatedGroup(string Model, List<BaseUnit> Units)
+        public TranslatedGroup(string Model, List<I_BaseUnit> Units)
         {
             this.Model = Model;
             this.Units = Units;
         }
     }
 
-    public class BaseUnit
+    public class BaseUnit : I_BaseUnit
     {
-        public int FileUniqueKey = 0;
-        public double Score = 100;
-        public string Key = "";
-        public string Type = "";
-        private string RealOriginal = "";
-        public string Original = "";
-        public string Translated = "";
-        public string Emotion = "";
-        public bool Head = false;
-        public double TempSim = 0;
-        public bool IsFilled = false;
+        public int FileUniqueKey { get; set; } = 0;
+        public double Score { get; set; } = 100;
+        public string Key { get; set; } = "";
+        public string Type { get; set; } = "";
+        private string RealOriginal { get; set; } = "";
+        public string Original { get; set; } = "";
+        public string Translated { get; set; } = "";
+        public string Emotion  { get; set; }= "";
+        public bool Head { get; set; } = false;
+        public double TempSim { get; set; } = 0;
+        public bool IsFilled { get; set; } = false;
 
         public BaseUnit() { }
         public BaseUnit(int FileUniqueKey, string Key, string Type, string Original, string Translated,string Emotion,double Score)
@@ -49,7 +51,7 @@ namespace NIMEngine.Unit
             this.Score = Score;
         }
 
-        public BaseUnit Clone(BaseUnit Unit)
+        public I_BaseUnit Clone(I_BaseUnit Unit)
         {
             return new BaseUnit
             {
@@ -71,11 +73,11 @@ namespace NIMEngine.Unit
             return string.Copy(this.RealOriginal);
         }
 
-        public UnitEvent<BaseUnit> ApplyStateChange(string TranslatorID, UnitTranslationState State)
+        public I_UnitEvent<I_BaseUnit> ApplyStateChange(string TranslatorID, UnitTranslationState State)
         {
-            if (EngineEvents.SetBaseUnitStateChangedCallback != null)
+            if (EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback != null)
             {
-                var Mutation = EngineEvents.SetBaseUnitStateChangedCallback(TranslatorID,Clone(this),State);
+                var Mutation = EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback(TranslatorID,Clone(this),State);
 
                 if (Mutation != null)
                 {
@@ -99,14 +101,14 @@ namespace NIMEngine.Unit
                 }
                 else
                 {
-                    Mutation = new UnitEvent<BaseUnit>();
+                    Mutation = new UnitEvent<I_BaseUnit>();
                     Mutation.Key = this.Key;
                 }
 
                 return Mutation;
             }
 
-            return new UnitEvent<BaseUnit>();
+            return new UnitEvent<I_BaseUnit>();
         }
 
         public void ReSet()

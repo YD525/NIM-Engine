@@ -1,14 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
 using NIM_Plugin.Link;
+using NIM_Plugin.Translate;
 
 namespace NIMEngine.Memory
 {
-    public class P_String : IEquatable<P_String>
+    public class P_String : I_PString
     {
-        public readonly string String;
-        public readonly uint Type = 0;
-        public readonly string RangeID = "";
+        public string String { get;}
+        public uint Type { get; } = 0;
+        public string RangeID { get; } = "";
 
         public P_String(string String, uint Type, string RangeID = "")
         {
@@ -17,7 +18,7 @@ namespace NIMEngine.Memory
             this.RangeID = RangeID;
         }
 
-        public bool Equals(P_String Other)
+        public bool Equals(I_PString Other)
         {
             if (Other is null)
                 return false;

@@ -12,6 +12,8 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Linq;
 using System;
+using NIM_Plugin.Interface.Events;
+using NIM_Plugin.Engine.Unit;
 
 public class EngineCore
 {
@@ -262,8 +264,8 @@ public class EngineCore
 
                 ConfirmPasser Passer = Item.AnalysisContent(GetTrans);
 
-                List<BaseUnit> NotPassUnits = new List<BaseUnit>();
-                List<BaseUnit> PassUnits = new List<BaseUnit>();
+                List<I_BaseUnit> NotPassUnits = new List<I_BaseUnit>();
+                List<I_BaseUnit> PassUnits = new List<I_BaseUnit>();
 
                 bool IsDeepL = CurrentEngine.Name.Equals("DeepL");
 
