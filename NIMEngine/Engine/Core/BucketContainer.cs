@@ -13,7 +13,6 @@ namespace NIMEngine.Engine
     {
         public HashSet<string> AddedKeys = new HashSet<string>();
 
-
         public Dictionary<string, BaseUnit> Heads = new Dictionary<string, BaseUnit>();
 
         public List<BaseUnit> TempUnits = new List<BaseUnit>();
@@ -22,6 +21,33 @@ namespace NIMEngine.Engine
 
         public List<UnitGroup> Units = new List<UnitGroup>();
         public List<UnitGroup> Books = new List<UnitGroup>();
+
+        public UnitGroup FindBucketByKey(string UniqueKey)
+        {
+            for (int i = 0; i < this.Units.Count; i++)
+            {
+                for (int ir = 0; ir < this.Units[i].Units.Count; ir++)
+                {
+                    if (this.Units[i].Units[ir].Key.Equals(UniqueKey))
+                    { 
+                        return this.Units[i];
+                    }
+                }
+            }
+
+            for (int i = 0; i < this.Books.Count; i++)
+            {
+                for (int ir = 0; ir < this.Books[i].Units.Count; ir++)
+                {
+                    if (this.Books[i].Units[ir].Key.Equals(UniqueKey))
+                    {
+                        return this.Books[i];
+                    }
+                }
+            }
+
+            return null;
+        }
 
         public delegate List<BaseUnit> CheckLinks(List<BaseUnit> TempUnits, BaseUnit Unit);
         public CheckLinks CheckLinksEvent = null;

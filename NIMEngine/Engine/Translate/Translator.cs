@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using NIM_Plugin.Link;
+using NIM_Plugin.Translate;
 using NIMEngine.ADO;
 using NIMEngine.Common;
 using NIMEngine.Engine;
@@ -14,7 +16,7 @@ using static NIMEngine.Engine.P_BucketContainer;
 
 namespace NIMEngine.Translate
 {
-    public class Translator
+    public class Translator : I_Translator
     {
         public string ID = "";
 
@@ -38,10 +40,10 @@ namespace NIMEngine.Translate
 
         public readonly object LinkSetLock = new object();
 
-        private P_Dict<string, P_String> DataLink = new P_Dict<string,P_String>();
+        private I_LinkProvider<string, P_String> DataLink = new P_Dict<string,P_String>();
         public int MaxTry = 10;
 
-        public P_Dict<string, P_String> GetLink()
+        public I_LinkProvider<string, P_String> GetLink()
         {
             return this.DataLink;
         }

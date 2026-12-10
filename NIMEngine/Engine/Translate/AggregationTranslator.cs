@@ -420,7 +420,7 @@ namespace NIMEngine.Translate
             while (TranslatedQueue.TryDequeue(out _))
             {
             }
-            Container?.Clear();
+            //Container?.Clear();
             Interlocked.Exchange(ref _activeWorkerCount, 0);
             Interlocked.Exchange(ref TranslatedCount, 0);
             BaseTranslatedCount = 0;
