@@ -569,7 +569,7 @@ namespace NIMEngine.Translate
                 }
 
                 UnitGroup translated = await TranslatorRef.TranslateAsync(
-                    new TranslationRequest(
+                    new EngineRequest(
                         this.TranslatorRef, 
                         this.TranslatorRef.CustomAIParam,
                         group, 

@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using NIMEngine.Engine;
+using NIMEngine.Game;
+using NIMEngine.Language;
 using NIMEngine.Unit;
 
 namespace NIMEngine.Translate
@@ -26,7 +29,7 @@ namespace NIMEngine.Translate
         }
 
         internal async Task<UnitGroup> TranslateAsync(
-            TranslationRequest request,
+            EngineRequest request,
             CancellationToken cancellationToken)
         {
             IReadOnlyList<UnitGroup> results = await _scheduler.ExecuteAsync(
@@ -48,7 +51,7 @@ namespace NIMEngine.Translate
     {
         /// <inheritdoc />
         public async Task<IReadOnlyList<UnitGroup>> ExecuteAsync(
-            IReadOnlyList<TranslationRequest> requests,
+            IReadOnlyList<EngineRequest> requests,
             ITranslationProvider provider,
             ITranslationStore store,
             CancellationToken cancellationToken)
@@ -61,7 +64,7 @@ namespace NIMEngine.Translate
                 throw new ArgumentNullException(nameof(store));
 
             var results = new List<UnitGroup>(requests.Count);
-            foreach (TranslationRequest request in requests)
+            foreach (EngineRequest request in requests)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!store.TryGet(request, out UnitGroup result))
@@ -135,13 +138,13 @@ namespace NIMEngine.Translate
 
     internal sealed class NullTranslationStore : ITranslationStore
     {
-        public bool TryGet(TranslationRequest request, out UnitGroup result)
+        public bool TryGet(EngineRequest request, out UnitGroup result)
         {
             result = null;
             return false;
         }
 
-        public void Store(TranslationRequest request, UnitGroup result)
+        public void Store(EngineRequest request, UnitGroup result)
         {
         }
     }
@@ -156,7 +159,7 @@ namespace NIMEngine.Translate
         }
 
         public Task<UnitGroup> TranslateAsync(
-            TranslationRequest request,
+            EngineRequest request,
             CancellationToken cancellationToken)
         {
             List<string> models = new List<string>();
