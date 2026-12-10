@@ -13,6 +13,7 @@ using NIMEngine.Engine.Core;
 using NIMEngine.Game;
 using NIMEngine.Language;
 using NIMEngine.Memory;
+using NIMEngine.Sequence;
 using NIMEngine.Unit;
 using static NIMEngine.Engine.P_BucketContainer;
 
@@ -22,33 +23,7 @@ namespace NIMEngine.Translate
     {
         public string ID = "";
 
-        private P_Language _From { get; set; } = new P_Language(); 
-        private P_Language _To { get; set; } = new P_Language();
-
-        public string AIParam = null;
-        public EngineCore Core = new EngineCore();
-
-        private Aggregation_Translator AggregationTranslator = null;
-        public TranslationPreprocessor Preprocessor = new TranslationPreprocessor();
-
-        /// <summary>Gets or sets the provider used to translate domain requests.</summary>
-        public ITranslationProvider TranslationProvider { get; set; }
-
-        /// <summary>Gets or sets the provider-neutral translation store.</summary>
-        public ITranslationStore TranslationStore { get; set; }
-
-        /// <summary>Gets or sets the execution and cancellation policy.</summary>
-        public ITranslationScheduler TranslationScheduler { get; set; }
-
-        public readonly object LinkSetLock = new object();
-
-        private I_LinkProvider<string, I_P_String> DataLink = new P_Dict<string, I_P_String>();
-        public int MaxTry = 10;
-
-        public I_LinkProvider<string, I_P_String> GetLink()
-        {
-            return this.DataLink;
-        }
+        private P_Language _From { get; set; } = new P_Language();
         public string GetFrom()
         {
             if (_From != null)
@@ -62,7 +37,7 @@ namespace NIMEngine.Translate
         {
             var Lang = LanguageHub.GetLang(LanguageName);
 
-            if (Lang!=null)
+            if (Lang != null)
             {
                 _From = Lang;
                 return true;
@@ -70,6 +45,8 @@ namespace NIMEngine.Translate
 
             return false;
         }
+
+        private P_Language _To { get; set; } = new P_Language();
         public string GetTo()
         {
             if (_To != null)
@@ -92,13 +69,42 @@ namespace NIMEngine.Translate
             return false;
         }
 
+
+        public string AIParam = null;
+
+        public Engine_Core EngineCore = new Engine_Core();
+        private Aggregation_Core AggregationCore = null;
+
+
+        public TranslationPreprocessor Preprocessor = new TranslationPreprocessor();
+
+        #region A
+        /// <summary>Gets or sets the provider used to translate domain requests.</summary>
+        public ITranslationProvider TranslationProvider { get; set; }
+
+        /// <summary>Gets or sets the provider-neutral translation store.</summary>
+        public ITranslationStore TranslationStore { get; set; }
+
+        /// <summary>Gets or sets the execution and cancellation policy.</summary>
+        public ITranslationScheduler TranslationScheduler { get; set; }
+
+        #endregion
+
+        private I_LinkProvider<string, I_P_String> DataLink = new P_Dict<string, I_P_String>();
+        public int MaxTry = 10;
+
+        public I_LinkProvider<string, I_P_String> GetLink()
+        {
+            return this.DataLink;
+        }
+
         public Translator(string ID, bool ClearCache)
         {
             this.ID = ID;
 
-            if (AggregationTranslator == null)
+            if (AggregationCore == null)
             {
-                AggregationTranslator = new Aggregation_Translator(this, ClearCache);
+                AggregationCore = new Aggregation_Core(this, ClearCache);
             }
 
             TranslationProvider = new LegacyTranslationProvider(this);
@@ -116,19 +122,19 @@ namespace NIMEngine.Translate
 
         public void Init(List<BaseUnit> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
         {
-            if (this.AggregationTranslator != null)
+            if (this.AggregationCore != null)
             {
-                this.AggregationTranslator.Close();
+                this.AggregationCore.Close();
 
-                if (this.AggregationTranslator.Container != null)
+                if (this.AggregationCore.Container != null)
                 {
-                    this.AggregationTranslator.Container.Clear();
+                    this.AggregationCore.Container.Clear();
                 }
             }
 
-            if (AggregationTranslator != null)
+            if (AggregationCore != null)
             {
-                if (!AggregationTranslator.Init(BaseUnits,Addition, CheckLinksEvent))
+                if (!AggregationCore.Init(BaseUnits,Addition, CheckLinksEvent))
                 {
                     throw (new Exception("Translator->Attempting to initialize at the wrong stage."));
                 }
@@ -139,9 +145,9 @@ namespace NIMEngine.Translate
             }
         }
 
-        public Aggregation_Translator GetAggregationTranslator()
+        public Aggregation_Core GetAggregationTranslator()
         {
-            return this.AggregationTranslator;
+            return this.AggregationCore;
         }
 
         public void ClearCache()
@@ -179,9 +185,9 @@ namespace NIMEngine.Translate
         }
         public UnitGroup Translate(BaseUnit Unit, CancellationToken CancelToken, bool CanSleep = true)
         {
-            if (AggregationTranslator.State == TranslationRunState.Running)
+            if (AggregationCore.State == TranslationRunState.Running)
             {
-                this.Core.ResetEngineHealth();
+                this.EngineCore.ResetEngineHealth();
             }
             P_Game SetGameType = new P_Game();
             bool IsBook = false;
@@ -298,7 +304,7 @@ namespace NIMEngine.Translate
                 foreach (var GetGroup in UnitGroups)
                 {
                     string UseModel = "";
-                    var Result = Core.CallOnce(CancelToken, this,
+                    var Result = EngineCore.CallOnce(CancelToken, this,
                        Params.Preprocessor, GetGroup, _From, _To, AIParam, Params.CanSleep, false, false,ref UseModel);
 
                     TranslatedGroups.Add(new TranslatedGroup(UseModel,Result.Units));
@@ -370,7 +376,7 @@ namespace NIMEngine.Translate
                 string UseModel = "";
                 Models = new List<string>();
 
-                var Result = Core.CallOnce(CancelToken, this,
+                var Result = EngineCore.CallOnce(CancelToken, this,
                     Params.Preprocessor, SetUnitGroup, _From, _To, AIParam, Params.CanSleep, true, true,ref UseModel);
 
                 Models.Add(UseModel);

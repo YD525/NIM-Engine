@@ -17,12 +17,9 @@ namespace NIMEngine.Translate
         }
         public static void SetLink(this Translator Translator, string Key, P_String Value)
         {
-            lock (Translator.LinkSetLock)
-            {
-                var Link = Translator.GetLink();
+            var Link = Translator.GetLink();
 
-                Link[Key] = Value;
-            }
+            Link[Key] = Value;
         }
         public static string GetLink(this Translator Translator, string Key)
         {
@@ -41,34 +38,25 @@ namespace NIMEngine.Translate
         }
         public static string GetOrAddTranslatorCache(this Translator Translator, string Key)
         {
-            lock (Translator.LinkSetLock)
+            var Link = Translator.GetLink();
+            var GetResult = Link[Key];
+            if (GetResult != null)
             {
-                var Link = Translator.GetLink();
-                var GetResult = Link[Key];
-                if (GetResult != null)
-                {
-                    return GetResult.String;
-                }
-                else
-                {
-                    Link.Add(Key,new P_String(string.Empty,0));
-                }
-                return string.Empty;
+                return GetResult.String;
             }
+            else
+            {
+                Link.Add(Key, new P_String(string.Empty, 0));
+            }
+            return string.Empty;
         }
         public static void ClearTranslationCache(this Translator Translator)
         {
-            lock (Translator.LinkSetLock)
-            {
-                Translator.ClearCache();
-            }
+            Translator.ClearCache();
         }
         public static void UnifiedSymbols(this Translator Translator)
         {
-            lock (Translator.LinkSetLock)
-            {
-                Translator.UnifiedSymbols();
-            }
+            Translator.UnifiedSymbols();
         }
         public static QueryTransItem QueryTransData(this Translator Translator, string Key,string Type,string Source,bool CanQueryAdvancedDictionary)
         {
