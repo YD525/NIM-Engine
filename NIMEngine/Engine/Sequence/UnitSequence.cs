@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using NIM_Plugin.Engine.Unit;
 using NIMEngine.ADO;
 using NIMEngine.Engine;
 using NIMEngine.Language;
@@ -96,7 +97,7 @@ namespace NIMEngine.Sequence
             }
         }
 
-        public static bool FindTranslatedCache(Translator TranslatorRef,BaseUnit GetUnit,P_Language From,P_Language To,string Source, ref Dictionary<string, UnitSequence> Sequences)
+        public static bool FindTranslatedCache(Translator TranslatorRef,I_BaseUnit GetUnit,P_Language From,P_Language To,string Source, ref Dictionary<string, UnitSequence> Sequences)
         {
             CacheCall Call = new CacheCall();
             Call.SendString = Source;

@@ -1,8 +1,10 @@
 ﻿using System.Collections.Generic;
+using NIM_Plugin.Engine.Unit;
 using NIMEngine.Engine;
 using NIMEngine.Events;
 using NIMEngine.Language;
 using NIMEngine.Translate;
+using NIMEngine.Unit;
 
 namespace NIMEngine.P_Delegate
 {
@@ -19,9 +21,9 @@ namespace NIMEngine.P_Delegate
         }
         public static void Recv(int Type, object Any)
         {
-            if (EngineEvents.SetDataCall != null)
+            if (EngineEvents<I_BaseUnit>.Instance.SetDataCall != null)
             {
-                EngineEvents.SetDataCall(Type, Any);
+                EngineEvents<I_BaseUnit>.Instance.SetDataCall(Type, Any);
             }
         }
     }

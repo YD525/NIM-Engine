@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using NIM_Plugin.Language;
+using NIM_Plugin.Translate;
 
 namespace NIMEngine.Language
 {
@@ -13,11 +14,7 @@ namespace NIMEngine.Language
         Line,       // Detect each line independently
         WholeText   // Detect the entire text as a whole
     }
-    public class P_Language_Ext
-    {
-        public static readonly P_Language English = new P_Language("en", "English");
-        public static readonly P_Language German = new P_Language("de", "German");
-    }
+   
 
     public class LanguageDetector
     {
@@ -109,11 +106,13 @@ namespace NIMEngine.Language
             }
         }
     }
-
-    public class P_Language : P_Language_Ext
+    public class P_Language
     {
-        public string Code = "";
-        public string Name = "";
+        public static readonly P_Language English = new P_Language("en", "English");
+        public static readonly P_Language German = new P_Language("de", "German");
+
+        public string Code { get; set; } = "";
+        public string Name { get; set; } = "";
         public P_Language(string Code, string Name)
         {
             this.Code = Code;
@@ -282,7 +281,6 @@ namespace NIMEngine.Language
         {
             return ((Code ?? string.Empty) + "|" + (Name ?? string.Empty)).GetHashCode();
         }
-
         public override string ToString()
         {
             return this.Name;

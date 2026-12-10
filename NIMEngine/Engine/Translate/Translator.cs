@@ -21,8 +21,8 @@ namespace NIMEngine.Translate
     {
         public string ID = "";
 
-        public P_Language From = new P_Language();
-        public P_Language To = new P_Language();
+        public P_Language From { get; set; } = new P_Language();
+        public P_Language To { get; set; } = new P_Language();
 
         public string AIParam = null;
         public EngineCore Core = new EngineCore();
@@ -41,10 +41,10 @@ namespace NIMEngine.Translate
 
         public readonly object LinkSetLock = new object();
 
-        private I_LinkProvider<string, I_PString> DataLink = new P_Dict<string, I_PString>();
+        private I_LinkProvider<string, I_P_String> DataLink = new P_Dict<string, I_P_String>();
         public int MaxTry = 10;
 
-        public I_LinkProvider<string, I_PString> GetLink()
+        public I_LinkProvider<string, I_P_String> GetLink()
         {
             return this.DataLink;
         }
@@ -340,7 +340,7 @@ namespace NIMEngine.Translate
         {
             try
             {
-                DataLink.CheckLinks(new Action<string,I_PString,bool>((Key,Value,Unique) =>
+                DataLink.CheckLinks(new Action<string, I_P_String, bool>((Key,Value,Unique) =>
                 {
                     var SetValue = Value.String.Trim();
                     try

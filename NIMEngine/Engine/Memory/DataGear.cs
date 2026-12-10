@@ -5,7 +5,7 @@ using NIM_Plugin.Translate;
 
 namespace NIMEngine.Memory
 {
-    public class P_String : I_PString
+    public class P_String : I_P_String
     {
         public string String { get;}
         public uint Type { get; } = 0;
@@ -18,7 +18,7 @@ namespace NIMEngine.Memory
             this.RangeID = RangeID;
         }
 
-        public bool Equals(I_PString Other)
+        public bool Equals(I_P_String Other)
         {
             if (Other is null)
                 return false;
