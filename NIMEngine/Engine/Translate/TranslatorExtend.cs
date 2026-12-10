@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using NIMEngine.ADO;
+using NIMEngine.Language;
 using NIMEngine.Memory;
 
 namespace NIMEngine.Translate
@@ -71,6 +72,9 @@ namespace NIMEngine.Translate
         }
         public static QueryTransItem QueryTransData(this Translator Translator, string Key,string Type,string Source,bool CanQueryAdvancedDictionary)
         {
+            var From_Lang = LanguageHub.GetLang(Translator.GetFrom());
+            var To_Lang = LanguageHub.GetLang(Translator.GetTo());
+
             int FileUniqueKey = Translator.GetFileUniqueKey();
 
             QueryTransItem NQueryTransItem = new QueryTransItem();
@@ -81,7 +85,7 @@ namespace NIMEngine.Translate
 
             if (GetRamSource.Trim().Length == 0)
             {
-                TransText = LocalDBCache.GetCacheText(FileUniqueKey, Key, Translator.To);
+                TransText = LocalDBCache.GetCacheText(FileUniqueKey, Key, To_Lang);
 
                 if (TransText.Trim().Length > 0)
                 {
@@ -89,7 +93,7 @@ namespace NIMEngine.Translate
                 }
                 else
                 {
-                    TransText = CloudDBCache.FindCache(FileUniqueKey, Key, Translator.To);
+                    TransText = CloudDBCache.FindCache(FileUniqueKey, Key, To_Lang);
 
                     if (TransText.Trim().Length > 0)
                     {
@@ -99,7 +103,7 @@ namespace NIMEngine.Translate
 
                 if (TransText?.Length == 0 && CanQueryAdvancedDictionary)
                 {
-                    var Query = AdvancedDictionary.ExactMatch(Translator.From, Translator.To, Type, Source);
+                    var Query = AdvancedDictionary.ExactMatch(From_Lang, To_Lang, Type, Source);
                     if (Query != null)
                     {
                         if (Query?.Result.Length > 0)
@@ -114,7 +118,7 @@ namespace NIMEngine.Translate
             }
             else
             {
-                var GetStr = CloudDBCache.FindCache(FileUniqueKey, Key, Translator.To);
+                var GetStr = CloudDBCache.FindCache(FileUniqueKey, Key, To_Lang);
                 TransText = GetRamSource;
 
                 if (GetStr.Equals(GetRamSource))
@@ -136,6 +140,8 @@ namespace NIMEngine.Translate
         }
         public static bool SyncLink(this Translator Translator, string Key, string Original, P_String Translated)
         {
+            var To_Lang = LanguageHub.GetLang(Translator.GetTo());
+
             int FileUniqueKey = Translator.GetFileUniqueKey();
 
             var Link = Translator.GetLink();
@@ -148,13 +154,13 @@ namespace NIMEngine.Translate
             {
                 Link[Key] = Translated;
 
-                CloudDBCache.DeleteCache(FileUniqueKey, Key, Translator.To);
-                LocalDBCache.DeleteCache(FileUniqueKey, Key, Translator.To);
+                CloudDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
+                LocalDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
 
                 return true;
             }
 
-            var GetState = LocalDBCache.UpdateLocalTransItem(FileUniqueKey, Key, Translator.To, Original, Translated.String, 0);
+            var GetState = LocalDBCache.UpdateLocalTransItem(FileUniqueKey, Key, To_Lang, Original, Translated.String, 0);
 
             return GetState;
         }
@@ -165,19 +171,21 @@ namespace NIMEngine.Translate
         }
         public static bool SetCloudData(this Translator Translator,int FileUniqueKey, string Key, string SourceText, string TransText,List<string>Models)
         {
+            var To_Lang = LanguageHub.GetLang(Translator.GetTo());
+
             if (TransText.Trim().Length <= 0)
             {
                 var Link = Translator.GetLink();
 
                 Link.Remove(Key);
 
-                CloudDBCache.DeleteCache(FileUniqueKey, Key, Translator.To);
-                LocalDBCache.DeleteCache(FileUniqueKey, Key, Translator.To);
+                CloudDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
+                LocalDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
 
                 return true;
             }
 
-            var GetState = CloudDBCache.AddCache(FileUniqueKey, Key, Translator.To, SourceText, TransText,CloudDBCache.ModelsToLine(Models));
+            var GetState = CloudDBCache.AddCache(FileUniqueKey, Key, To_Lang, SourceText, TransText,CloudDBCache.ModelsToLine(Models));
 
             Translator.CalcTranslatedCount(0);
 

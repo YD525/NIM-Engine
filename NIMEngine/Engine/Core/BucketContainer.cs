@@ -266,7 +266,7 @@ namespace NIMEngine.Engine
 
             var Leftover = new List<BaseUnit>(N);
             int MaxChars = NIM_Engine.Config.ContextLimit;
-            var From = TranslatorRef.From;
+            var From = LanguageHub.GetLang(TranslatorRef.GetFrom());
 
             var TokenCounts = new int[N];
             var PrefixBuckets = new Dictionary<string, List<int>>();
@@ -482,6 +482,8 @@ namespace NIMEngine.Engine
 
         public void BuildBuckets()
         {
+            var From_Lang = LanguageHub.GetLang(TranslatorRef.GetFrom());
+
             int TotalToProcess = Heads.Count + TempUnits.Count;
             if (TotalToProcess == 0)
             {
@@ -495,7 +497,7 @@ namespace NIMEngine.Engine
             foreach (var GetHead in Heads.Values)
             {
                 var Bucket = new P_Bucket(this.AddedKeys, GetHead, NIM_Engine.Config.BucketLengthLimit, 0, 0);
-                Bucket.HeadTokens = TextTokenizer.BuildTokenSignature(TranslatorRef.From, GetHead.Original);
+                Bucket.HeadTokens = TextTokenizer.BuildTokenSignature(From_Lang, GetHead.Original);
                 Bucket.Next = null;
                 this.UnitBuckets.Add(Bucket);
 
@@ -514,7 +516,7 @@ namespace NIMEngine.Engine
                 return;
             }
 
-            var GetLang = TranslatorRef.From;
+            var GetLang = From_Lang;
 
             if (GetLang == P_Language.Auto)
             {
@@ -532,7 +534,7 @@ namespace NIMEngine.Engine
 
             foreach (var Unit in TempUnits)
             {
-                var TokensB = TextTokenizer.BuildTokenSignature(TranslatorRef.From, Unit.Original);
+                var TokensB = TextTokenizer.BuildTokenSignature(From_Lang, Unit.Original);
 
                 if (TokensB.Count == 0)
                 {

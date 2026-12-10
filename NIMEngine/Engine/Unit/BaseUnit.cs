@@ -4,6 +4,7 @@ using NIMEngine.Events;
 using NIMEngine.Translate;
 using NIM_Plugin.Interface.Events;
 using NIM_Plugin.Engine.Unit;
+using NIMEngine.Language;
 
 namespace NIMEngine.Unit
 {
@@ -118,7 +119,9 @@ namespace NIMEngine.Unit
 
         public HashSet<string> ExtractTokens(Translator TranslatorRef)
         {
-            return TextTokenizer.BuildTokenSignature(TranslatorRef.From, this.Original, 0);
+            var From_Lang = LanguageHub.GetLang(TranslatorRef.GetFrom());
+
+            return TextTokenizer.BuildTokenSignature(From_Lang, this.Original, 0);
         }
 
     }

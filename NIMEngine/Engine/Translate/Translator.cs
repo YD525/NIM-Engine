@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using NIM_Plugin.Engine.Unit;
+using NIM_Plugin.Language;
 using NIM_Plugin.Link;
 using NIM_Plugin.Translate;
 using NIMEngine.ADO;
@@ -21,8 +22,8 @@ namespace NIMEngine.Translate
     {
         public string ID = "";
 
-        public P_Language From { get; set; } = new P_Language();
-        public P_Language To { get; set; } = new P_Language();
+        private P_Language _From { get; set; } = new P_Language(); 
+        private P_Language _To { get; set; } = new P_Language();
 
         public string AIParam = null;
         public EngineCore Core = new EngineCore();
@@ -48,8 +49,50 @@ namespace NIMEngine.Translate
         {
             return this.DataLink;
         }
+        public string GetFrom()
+        {
+            if (_From != null)
+            {
+                return _From?.Name;
+            }
 
-        public Translator(string ID, P_Language SetFrom, P_Language SetTo, bool ClearCache)
+            return null;
+        }
+        public bool SetFrom(string LanguageName)
+        {
+            var Lang = LanguageHub.GetLang(LanguageName);
+
+            if (Lang!=null)
+            {
+                _From = Lang;
+                return true;
+            }
+
+            return false;
+        }
+        public string GetTo()
+        {
+            if (_To != null)
+            {
+                return _To?.Name;
+            }
+
+            return null;
+        }
+        public bool SetTo(string LanguageName)
+        {
+            var Lang = LanguageHub.GetLang(LanguageName);
+
+            if (Lang != null)
+            {
+                _To = Lang;
+                return true;
+            }
+
+            return false;
+        }
+
+        public Translator(string ID, bool ClearCache)
         {
             this.ID = ID;
 
@@ -62,8 +105,8 @@ namespace NIMEngine.Translate
             TranslationStore = new NullTranslationStore();
             TranslationScheduler = new SequentialTranslationScheduler();
 
-            this.From = SetFrom;
-            this.To = SetTo;
+            SetFrom(P_Language.English.Name);
+            SetTo(P_Language.English.Name);
         }
 
         public UnitGroup ToUnitGroup(BaseUnit Unit)
@@ -171,7 +214,7 @@ namespace NIMEngine.Translate
         /// <returns>A task containing the translated unit group.</returns>
         public Task<UnitGroup> TranslateAsync(TranslationContext parameters, CancellationToken cancellationToken)
         {
-            var request = new TranslationRequest(parameters, From, To, AIParam);
+            var request = new TranslationRequest(parameters, _From, _To, AIParam);
             var pipeline = new TranslationPipeline(
                 TranslationProvider,
                 TranslationStore,
@@ -181,7 +224,7 @@ namespace NIMEngine.Translate
 
         internal UnitGroup TranslateSingle(TranslationContext Params, CancellationToken CancelToken,ref List<string>Models)
         {
-            if (this.From == this.To)
+            if (this._From == this._To)
             {
                 return Params.Data;
             }
@@ -256,7 +299,7 @@ namespace NIMEngine.Translate
                 {
                     string UseModel = "";
                     var Result = Core.CallOnce(CancelToken, this,
-                       Params.Preprocessor, GetGroup, From, To, AIParam, Params.CanSleep, false, false,ref UseModel);
+                       Params.Preprocessor, GetGroup, _From, _To, AIParam, Params.CanSleep, false, false,ref UseModel);
 
                     TranslatedGroups.Add(new TranslatedGroup(UseModel,Result.Units));
                 }
@@ -316,7 +359,7 @@ namespace NIMEngine.Translate
 
                 ReturnItem.Units.Add(SingleUnit);
 
-                CloudDBCache.AddCache(SingleUnit.FileUniqueKey, SingleUnit.Key, To, SingleUnit.Original, SingleUnit.Translated, CloudDBCache.ModelsToLine(UseModels));
+                CloudDBCache.AddCache(SingleUnit.FileUniqueKey, SingleUnit.Key, _To, SingleUnit.Original, SingleUnit.Translated, CloudDBCache.ModelsToLine(UseModels));
 
                 Models = UseModels;
 
@@ -328,7 +371,7 @@ namespace NIMEngine.Translate
                 Models = new List<string>();
 
                 var Result = Core.CallOnce(CancelToken, this,
-                    Params.Preprocessor, SetUnitGroup, From, To, AIParam, Params.CanSleep, true, true,ref UseModel);
+                    Params.Preprocessor, SetUnitGroup, _From, _To, AIParam, Params.CanSleep, true, true,ref UseModel);
 
                 Models.Add(UseModel);
 
@@ -361,7 +404,7 @@ namespace NIMEngine.Translate
 
         public void AddAIMemory(string Original, string Translated)
         {
-            AITranslationMemory.Instance.AddTranslation(this.From, this.To, Original, Translated);
+            AITranslationMemory.Instance.AddTranslation(this._From, this._To, Original, Translated);
         }
         public int CalcTranslatedCount(int Addition)
         {
@@ -381,7 +424,7 @@ FROM (
             int GetCount = P_Convert.ObjToInt(NIM_Engine.LocalDB.ExecuteScalar(
                 SQLOrder,
                 SQLiteBuilder.Parameter("@fileUniqueKey", FileUniqueKey),
-                SQLiteBuilder.Parameter("@to", this.To.Code)));
+                SQLiteBuilder.Parameter("@to", _To.Code)));
 
             return GetCount + Addition;
         }
