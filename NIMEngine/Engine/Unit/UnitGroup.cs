@@ -535,9 +535,9 @@ namespace NIMEngine.Unit
             }
         }
 
-        public UnitGroup ToUnitGroup(BaseUnit Unit)
+        public UnitGroup ToUnitGroup(I_BaseUnit Unit)
         {
-            return new UnitGroup(Unit);
+            return new UnitGroup(BaseUnit.ToBaseUnit(Unit));
         }
     }
 }
