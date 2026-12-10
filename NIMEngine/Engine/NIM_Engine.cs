@@ -16,7 +16,6 @@ using NIMEngine.Platform;
 using NIMEngine.Translate;
 using NIMEngine.Common;
 using System.Resources;
-using System.Runtime.Remoting.Messaging;
 using NIM_Plugin.Translate;
 
 namespace NIMEngine
