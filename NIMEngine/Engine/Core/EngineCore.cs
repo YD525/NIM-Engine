@@ -18,12 +18,11 @@ using NIM_Plugin.Interface.Engine.Unit;
 using NIMEngine.ADO;
 using NIMEngine.Engine.Core;
 using NIMEngine.Game;
-using System.Web.UI.WebControls;
 
 /// <summary>
 /// Describes one domain translation request without exposing provider transport or persistence types.
 /// </summary>
-public class TranslationRequest
+public class EngineRequest
 {
     public Translator TranslatorRef;
 
@@ -39,7 +38,7 @@ public class TranslationRequest
     public P_Language From; //From
     public P_Language To;//To
 
-    public TranslationRequest(Translator TranslatorRef, string CustomAIParam, UnitGroup Data, bool CanSleep, P_Language From, P_Language To, TranslationPreprocessor SetPreprocessor = null, P_Game GameType = P_Game.Null)
+    public EngineRequest(Translator TranslatorRef, string CustomAIParam, UnitGroup Data, bool CanSleep, P_Language From, P_Language To, TranslationPreprocessor SetPreprocessor = null, P_Game GameType = P_Game.Null)
     {
         this.TranslatorRef = TranslatorRef;
 
@@ -73,7 +72,7 @@ public class Engine_Core
     private readonly Dictionary<string, int> _FailureCounts = new Dictionary<string, int>();
     private readonly Dictionary<string, bool> _DisabledPlatforms = new Dictionary<string, bool>();
 
-    internal UnitGroup Translate(TranslationRequest Params, CancellationToken CancelToken, ref List<string> Models)
+    internal UnitGroup Translate(EngineRequest Params, CancellationToken CancelToken, ref List<string> Models)
     {
         if (Params.From == Params.To)
         {

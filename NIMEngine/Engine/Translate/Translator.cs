@@ -184,7 +184,7 @@ namespace NIMEngine.Translate
         /// <param name="parameters">The units and preprocessing options to translate.</param>
         /// <param name="cancellationToken">The token that cancels the translation.</param>
         /// <returns>A task containing the translated unit group.</returns>
-        public Task<UnitGroup> TranslateAsync(TranslationRequest parameters, CancellationToken cancellationToken)
+        public Task<UnitGroup> TranslateAsync(EngineRequest parameters, CancellationToken cancellationToken)
         {
             var pipeline = new TranslationPipeline(
                 TranslationProvider,

@@ -18,7 +18,7 @@ namespace NIMEngine.Translate
         /// <param name="request">The provider-neutral translation request.</param>
         /// <param name="cancellationToken">The token that cancels provider work.</param>
         /// <returns>A task containing the translated units.</returns>
-        Task<UnitGroup> TranslateAsync(TranslationRequest request, CancellationToken cancellationToken);
+        Task<UnitGroup> TranslateAsync(EngineRequest request, CancellationToken cancellationToken);
     }
 
     /// <summary>
@@ -32,14 +32,14 @@ namespace NIMEngine.Translate
         /// <param name="request">The request used as the storage key.</param>
         /// <param name="result">Receives the stored result when available.</param>
         /// <returns><c>true</c> when a result was found; otherwise, <c>false</c>.</returns>
-        bool TryGet(TranslationRequest request, out UnitGroup result);
+        bool TryGet(EngineRequest request, out UnitGroup result);
 
         /// <summary>
         /// Stores a completed translation.
         /// </summary>
         /// <param name="request">The request used as the storage key.</param>
         /// <param name="result">The translated units to persist.</param>
-        void Store(TranslationRequest request, UnitGroup result);
+        void Store(EngineRequest request, UnitGroup result);
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ namespace NIMEngine.Translate
         /// <param name="cancellationToken">The token that cancels scheduled work.</param>
         /// <returns>A task containing results in request order.</returns>
         Task<IReadOnlyList<UnitGroup>> ExecuteAsync(
-            IReadOnlyList<TranslationRequest> requests,
+            IReadOnlyList<EngineRequest> requests,
             ITranslationProvider provider,
             ITranslationStore store,
             CancellationToken cancellationToken);
