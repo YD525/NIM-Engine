@@ -95,9 +95,9 @@ namespace NIMEngine.Translate
 
         #endregion
 
-        //Preprocessor
-        //     ↓
         //AggregationCore
+        //     ↓
+        //Preprocessor
         //     ↓
         //EngineCore
         //     ↓
