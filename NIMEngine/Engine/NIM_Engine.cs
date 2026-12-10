@@ -16,6 +16,8 @@ using NIMEngine.Platform;
 using NIMEngine.Translate;
 using NIMEngine.Common;
 using System.Resources;
+using System.Runtime.Remoting.Messaging;
+using NIM_Plugin.Translate;
 
 namespace NIMEngine
 {
@@ -144,6 +146,12 @@ namespace NIMEngine
                 }
 
                 PluginHub.Instance.Dispatch(0, Engine_Method.LoadEngineData);
+            }
+
+            SetStep(Engine_Method.LoadTranslators, Step);
+            {
+                PluginApi.FindDefaultLinkHandler += new PluginApi.FindDefaultLinkDelegate(() => { return new P_Dict<string, I_P_String>(); });
+                PluginHub.Instance.Dispatch(0, Engine_Method.LoadTranslators);
             }
         }
 
