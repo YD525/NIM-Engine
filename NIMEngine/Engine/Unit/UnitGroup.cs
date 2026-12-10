@@ -454,9 +454,9 @@ namespace NIMEngine.Unit
 
         }
 
-        public UnitGroup(Translator TranslatorRef, BaseUnit SingleUnit)
+        public UnitGroup(BaseUnit SingleUnit)
         {
-            Init(TranslatorRef, 0, SingleUnit, AggregationMode.Single);
+            Init(0, SingleUnit, AggregationMode.Single);
         }
 
         public I_BaseUnit GetFrist()
@@ -468,7 +468,7 @@ namespace NIMEngine.Unit
             return null;
         }
 
-        public void Init(Translator TranslatorRef, int Key, BaseUnit First, AggregationMode SetMode)
+        public void Init(int Key, BaseUnit First, AggregationMode SetMode)
         {
             this.Mode = SetMode;
 
@@ -533,6 +533,11 @@ namespace NIMEngine.Unit
 
                 Link[GetUnit.Key] = new P_String(GetUnit.Translated, 0);
             }
+        }
+
+        public UnitGroup ToUnitGroup(BaseUnit Unit)
+        {
+            return new UnitGroup(Unit);
         }
     }
 }
