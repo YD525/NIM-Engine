@@ -16,9 +16,9 @@ using NIM_Plugin.Interface.Events;
 using NIM_Plugin.Engine.Unit;
 using NIM_Plugin.Interface.Engine.Unit;
 
-public class EngineCore
+public class Engine_Core
 {
-    public static readonly EngineCore Instance = new EngineCore();
+    public static readonly Engine_Core Instance = new Engine_Core();
 
     private readonly object _Lock = new object();
 
@@ -337,7 +337,7 @@ public class EngineCore
 
     public class EngineNode
     {
-        private readonly EngineCore Owner;
+        private readonly Engine_Core Owner;
 
         public string Name;
         public int Type = 0;
@@ -349,9 +349,9 @@ public class EngineCore
         public bool DisabledByEngine;
         public int SleepBySec;
 
-        public EngineNode(EngineCore Owner, string Name, int Type, int MaxCallCount, string Key) : this(Owner, Name, Type, MaxCallCount, Key, 1) { }
+        public EngineNode(Engine_Core Owner, string Name, int Type, int MaxCallCount, string Key) : this(Owner, Name, Type, MaxCallCount, Key, 1) { }
 
-        public EngineNode(EngineCore Owner, string Name, int Type, int MaxCallCount, string Key, int SleepBySec)
+        public EngineNode(Engine_Core Owner, string Name, int Type, int MaxCallCount, string Key, int SleepBySec)
         {
             this.Owner = Owner;
             this.Key = Key;
