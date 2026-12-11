@@ -60,6 +60,20 @@ public class EngineRequest
             this.CustomAIParam = string.Empty;
         }
     }
+
+    public bool ReSetTranslatedByKey(string Key)
+    {
+        if (this.Data.Units!=null)
+        for (int i = 0; i < this.Data.Units.Count; i++)
+        {
+            if (this.Data.Units[i].Key.Equals(Key))
+            {
+                this.Data.Units[i].Translated = string.Empty;
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 public class Engine_Core

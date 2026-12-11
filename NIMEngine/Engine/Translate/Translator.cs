@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Web.UI.WebControls;
 using NIM_Plugin.Engine.Unit;
 using NIM_Plugin.Language;
 using NIM_Plugin.Link;
@@ -186,12 +187,40 @@ namespace NIMEngine.Translate
         /// <param name="parameters">The units and preprocessing options to translate.</param>
         /// <param name="cancellationToken">The token that cancels the translation.</param>
         /// <returns>A task containing the translated unit group.</returns>
-        public Task<UnitGroup> TranslateAsync(EngineRequest parameters, CancellationToken cancellationToken)
+        public Task<UnitGroup> TranslateSingleAsync(EngineRequest parameters, CancellationToken cancellationToken)
+        {
+            if (parameters.Data != null && parameters.Data.Units != null && parameters.Data.Units.Count > 0)
+            {
+                if (this.AggregationCore.Container != null)
+                {
+                    var CurrentKey = parameters.Data.GetFrist().Key;
+
+                    var CurrentBucket = this.AggregationCore.Container.FindBucketByKey(CurrentKey);
+                    CurrentBucket.ReSetTranslatedByKey(CurrentKey);
+
+                    parameters.Data = CurrentBucket;
+
+                    var pipeline = new TranslationPipeline(
+                     TranslationProvider,
+                     TranslationStore,
+                     TranslationScheduler);
+                    return pipeline.TranslateAsync(parameters, cancellationToken);
+                }
+            }
+            else
+            {
+                //Please click Batch Translation first. Once all translations are complete, you can use Manual Translation.
+            }
+
+            return null;
+        }
+
+        public Task<UnitGroup> TranslateBatchAsync(EngineRequest parameters, CancellationToken cancellationToken)
         {
             var pipeline = new TranslationPipeline(
-                TranslationProvider,
-                TranslationStore,
-                TranslationScheduler);
+                        TranslationProvider,
+                        TranslationStore,
+                        TranslationScheduler);
             return pipeline.TranslateAsync(parameters, cancellationToken);
         }
 
