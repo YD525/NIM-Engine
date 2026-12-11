@@ -109,22 +109,22 @@ namespace NIMEngine.Translate
 
         public void ControlTranslation(P_ControlCode ControlCode)
         {
-            if (ControlCode == TranslationControlCode.Start)
+            if (ControlCode == P_ControlCode.Start)
             {
                 Start();
             }
             else
-            if (ControlCode == TranslationControlCode.Pause)
+            if (ControlCode == P_ControlCode.Pause)
             {
                 Pause();
             }
             else
-            if (ControlCode == TranslationControlCode.Resume)
+            if (ControlCode == P_ControlCode.Resume)
             {
                 Resume();
             }
             else
-            if (ControlCode == TranslationControlCode.Cancel)
+            if (ControlCode == P_ControlCode.Cancel)
             {
                 TaskCancellation.ObserveFailure(CancelAsync());
             }
