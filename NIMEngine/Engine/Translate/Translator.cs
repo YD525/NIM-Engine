@@ -29,6 +29,10 @@ namespace NIMEngine.Translate
 
         #endregion
 
+        #region Params
+        public string CustomAIParam { get; set; } = null;
+        #endregion
+
         #region Lang Get Set
 
         private P_Language _From { get; set; } = new P_Language();
@@ -119,8 +123,6 @@ namespace NIMEngine.Translate
 
         #endregion
 
-        public string CustomAIParam { get; set; } = null;
-
         //TranslationProvider Now is Translator Provider From TranslatorHub
         #region A
         /// <summary>Gets or sets the provider used to translate domain requests.</summary>
@@ -133,8 +135,9 @@ namespace NIMEngine.Translate
         public ITranslationScheduler TranslationScheduler { get; set; }
 
         #endregion
-        
-        public Translator(string UniqueID)
+
+        #region Init API
+        public void Init(string UniqueID, List<I_BaseUnit> BaseUnits, int Addition, CheckLinks CheckLinksEvent)
         {
             this._ID = UniqueID;
 
@@ -144,10 +147,8 @@ namespace NIMEngine.Translate
 
             SetFrom(P_Language.English.Name);
             SetTo(P_Language.English.Name);
-        }
 
-        public void Init(List<I_BaseUnit> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
-        {
+
             List<BaseUnit> TempBaseUnits = new List<BaseUnit>();
 
             for (int i = 0; i < BaseUnits.Count; i++)
@@ -157,16 +158,6 @@ namespace NIMEngine.Translate
 
             Units = TempBaseUnits;
         }
-
-        public Batch_Core GetBatchCore()
-        {
-            return this.BatchCore;
-        }
-        private void SyncTranslatedCount(int Addition)
-        {
-            this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(Addition, this._To);
-        }
-
         public async Task PrepareAsync(int Addition, CheckLinks CheckLinksEvent)
         {
             if (Container == null)
@@ -201,10 +192,9 @@ namespace NIMEngine.Translate
             }
         }
 
-        public void ClearCache()
-        {
-            DataLink.Clear();
-        }
+        #endregion
+
+        #region Translate API 
 
         /// <summary>
         /// Translates a single unit asynchronously using its corresponding translation bucket.
@@ -217,9 +207,9 @@ namespace NIMEngine.Translate
         /// <returns>
         /// A task containing the translated unit group, or null if no valid unit or bucket is available.
         /// </returns>
-        public Task<UnitGroupProvider> TranslateSingleAsync(object parameters, CancellationToken cancellationToken)
+        public Task<UnitGroupProvider> TranslateSingleAsync(EngineRequestProvider parameters, CancellationToken cancellationToken)
         {
-            var setParameters = parameters as EngineRequest;
+            var setParameters = parameters.GetRequest<EngineRequest>();
 
             if (setParameters.Data != null && setParameters.Data.Units != null && setParameters.Data.Units.Count > 0)
             {
@@ -255,20 +245,27 @@ namespace NIMEngine.Translate
         /// <param name="parameters">The translation request containing the units and translation options.</param>
         /// <param name="cancellationToken">The token that cancels the translation.</param>
         /// <returns>A task containing the translated unit group.</returns>
-        public Task<UnitGroupProvider> TranslateBatchAsync(object parameters, CancellationToken cancellationToken)
+        public Task<UnitGroupProvider> TranslateBatchAsync(EngineRequestProvider parameters, CancellationToken cancellationToken)
         {
             var pipeline = new TranslationPipeline(
                         TranslationProvider,
                         TranslationStore,
                         TranslationScheduler);
-            return pipeline.TranslateAsync((EngineRequest)parameters, cancellationToken);
+            return pipeline.TranslateAsync(parameters.GetRequest<EngineRequest>(), cancellationToken);
         }
 
+        #endregion
+
+        #region Link API
+        public void ClearLink()
+        {
+            DataLink.Clear();
+        }
         public void UnifiedSymbols()
         {
             try
             {
-                DataLink.CheckLinks(new Action<string, I_P_String, bool>((Key,Value,Unique) =>
+                DataLink.CheckLinks(new Action<string, I_P_String, bool>((Key, Value, Unique) =>
                 {
                     var SetValue = Value.String.Trim();
                     try
@@ -286,12 +283,24 @@ namespace NIMEngine.Translate
                 System.Console.WriteLine($"Error in WriteAllMemoryData: {ex.Message}");
             }
         }
-       
+        #endregion
+
+        #region Dispose API
         public void Close()
         {
             this.Container?.Clear();
-            GetBatchCore()?.Close();
+            this.BatchCore?.Close();
             GetLink()?.Clear();
         }
+
+        #endregion
+
+        #region Self Func
+        private void SyncTranslatedCount(int Addition)
+        {
+            this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(Addition, this._To);
+        }
+
+        #endregion
     }
 }
