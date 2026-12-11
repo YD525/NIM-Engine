@@ -199,62 +199,60 @@ namespace NIMEngine.Translate
         #region Translate API 
 
         /// <summary>
-        /// Translates a single unit asynchronously using its corresponding translation bucket.
-        /// Buckets must be created beforehand to ensure that single-unit translation
-        /// produces results consistent with batch translation by preserving contextual
-        /// relationships through the same bucket structure.
+        /// Translates the provided units asynchronously.
+        /// Automatically selects the translation strategy based on the number of units.
+        /// Single-unit translation uses its corresponding pre-built bucket to preserve
+        /// contextual relationships and maintain consistency with batch translation.
         /// </summary>
-        /// <param name="parameters">The translation request containing the unit to translate.</param>
+        /// <param name="parameters">The engine request containing the units and translation options.</param>
         /// <param name="cancellationToken">The token that cancels the translation.</param>
         /// <returns>
-        /// A task containing the translated unit group, or null if no valid unit or bucket is available.
+        /// A task containing the translated unit group, or null if the request contains no valid units.
         /// </returns>
-        public Task<UnitGroupProvider> TranslateSingleAsync(EngineRequestProvider parameters, CancellationToken cancellationToken)
+        public Task<UnitGroupProvider> TranslateAsync(EngineRequestProvider parameters, CancellationToken cancellationToken)
         {
             var setParameters = parameters.GetRequest<EngineRequest>();
 
             if (setParameters.Data != null && setParameters.Data.Units != null && setParameters.Data.Units.Count > 0)
             {
-                if (this.Container != null)
+                if (setParameters.Data.Units.Count == 1)
                 {
-                    var CurrentKey = setParameters.Data.GetFirst().Key;
+                    if (this.Container != null)
+                    {
+                        var CurrentKey = setParameters.Data.GetFirst().Key;
 
-                    var CurrentBucket = this.Container.FindBucketByKey(CurrentKey);
-                    CurrentBucket.ReSetTranslatedByKey(CurrentKey);
+                        var CurrentBucket = this.Container.FindBucketByKey(CurrentKey);
+                        CurrentBucket.ReSetTranslatedByKey(CurrentKey);
 
-                    setParameters.Data = CurrentBucket;
+                        setParameters.Data = CurrentBucket;
 
-                    var pipeline = new TranslationPipeline(
-                     TranslationProvider,
-                     TranslationStore,
-                     TranslationScheduler);
+                        var pipeline = new TranslationPipeline(
+                         TranslationProvider,
+                         TranslationStore,
+                         TranslationScheduler);
 
-                    return pipeline.TranslateAsync(setParameters, cancellationToken);
+                        return pipeline.TranslateAsync(setParameters, cancellationToken);
+                    }
                 }
-            }
-            else
-            {
-                //Please click Batch Translation first. Once all translations are complete, you can use Manual Translation.
+                else
+                if (setParameters.Data.Units.Count > 1)
+                {
+                    var pipeline = new TranslationPipeline(
+                        TranslationProvider,
+                        TranslationStore,
+                        TranslationScheduler);
+                    return pipeline.TranslateAsync(parameters.GetRequest<EngineRequest>(), cancellationToken);
+                }
             }
 
             return Task.FromResult<UnitGroupProvider>(null);
         }
 
-        /// <summary>
-        /// Entry point for batch translation.
-        /// Called by Batch_Core to execute the batch translation request through the translation pipeline.
-        /// </summary>
-        /// <param name="parameters">The translation request containing the units and translation options.</param>
-        /// <param name="cancellationToken">The token that cancels the translation.</param>
-        /// <returns>A task containing the translated unit group.</returns>
-        public Task<UnitGroupProvider> TranslateBatchAsync(EngineRequestProvider parameters, CancellationToken cancellationToken)
+        public void ControlBatchTranslation(TranslationControlCode ControlCode)
         {
-            var pipeline = new TranslationPipeline(
-                        TranslationProvider,
-                        TranslationStore,
-                        TranslationScheduler);
-            return pipeline.TranslateAsync(parameters.GetRequest<EngineRequest>(), cancellationToken);
+            this.BatchCore?.ControlTranslation(ControlCode);
         }
+
 
         #endregion
 
@@ -293,6 +291,26 @@ namespace NIMEngine.Translate
             this.Container?.Clear();
             this.BatchCore?.Close();
             GetLink()?.Clear();
+        }
+
+        #endregion
+
+        #region SelfFunc
+
+        /// <summary>
+        /// Entry point for batch translation.
+        /// Called by Batch_Core to execute the batch translation request through the translation pipeline.
+        /// </summary>
+        /// <param name="parameters">The translation request containing the units and translation options.</param>
+        /// <param name="cancellationToken">The token that cancels the translation.</param>
+        /// <returns>A task containing the translated unit group.</returns>
+        public Task<UnitGroupProvider> TranslateBatchAsync(EngineRequestProvider parameters, CancellationToken cancellationToken)
+        {
+            var pipeline = new TranslationPipeline(
+                        TranslationProvider,
+                        TranslationStore,
+                        TranslationScheduler);
+            return pipeline.TranslateAsync(parameters.GetRequest<EngineRequest>(), cancellationToken);
         }
 
         #endregion
