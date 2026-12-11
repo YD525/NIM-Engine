@@ -18,7 +18,7 @@ namespace NIMEngine.Unit
         {
             for (int i = 0; i < Item.Units.Count; i++)
             {
-                I_BaseUnit GetUnit = Item.Units[i];
+                BaseUnit GetUnit = Item.Units[i];
 
                 var Link = TranslatorRef.GetLink();
 

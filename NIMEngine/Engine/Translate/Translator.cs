@@ -138,8 +138,15 @@ namespace NIMEngine.Translate
             SetTo(P_Language.English.Name);
         }
 
-        public void Init(List<I_BaseUnit> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
+        public void Init(List<I_BaseUnitA> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
         {
+            List<BaseUnit> TempBaseUnits = new List<BaseUnit>();
+
+            for (int i = 0; i < BaseUnits.Count; i++)
+            {
+                TempBaseUnits.Add(BaseUnit.ToBaseUnit(BaseUnits[i]));
+            }
+
             if (this.AggregationCore != null)
             {
                 this.AggregationCore.Close();
@@ -152,7 +159,7 @@ namespace NIMEngine.Translate
 
             if (AggregationCore != null)
             {
-                if (!AggregationCore.Init(BaseUnits,Addition, CheckLinksEvent))
+                if (!AggregationCore.Init(TempBaseUnits, Addition, CheckLinksEvent))
                 {
                     throw (new Exception("Translator->Attempting to initialize at the wrong stage."));
                 }

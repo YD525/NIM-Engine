@@ -11,7 +11,6 @@ using System.Web;
 using System.Text;
 using NIM_Plugin.Interface.Events;
 using NIM_Plugin.Engine.Unit;
-using NIM_Plugin.Interface.Engine.Unit;
 using NIMEngine.Memory;
 using NIM_Plugin.Translate;
 
@@ -510,10 +509,10 @@ namespace NIMEngine.Unit
         {
             GroupEvents GenContent = new GroupEvents();
 
-            if (EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback != null)
+            if (EngineEvents<I_BaseUnitA>.Instance.SetBaseUnitStateChangedCallback != null)
                 for (int i = 0; i < this.Units.Count; i++)
                 {
-                    I_UnitEvent<I_BaseUnit> Data = this.Units[i].ApplyStateChange(TranslatorID, State);
+                    I_UnitEvent<I_BaseUnitA> Data = this.Units[i].ApplyStateChange(TranslatorID, State);
                     if (Data != null)
                     {
                         GenContent.AddSign(Data.Key, Data.ControlSignal);
@@ -535,7 +534,7 @@ namespace NIMEngine.Unit
             }
         }
 
-        public UnitGroup ToUnitGroup(I_BaseUnit Unit)
+        public UnitGroup ToUnitGroup(I_BaseUnitA Unit)
         {
             return new UnitGroup(BaseUnit.ToBaseUnit(Unit));
         }

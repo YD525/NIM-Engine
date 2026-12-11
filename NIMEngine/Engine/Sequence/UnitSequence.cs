@@ -97,7 +97,7 @@ namespace NIMEngine.Sequence
             }
         }
 
-        public static bool FindTranslatedCache(I_BaseUnit GetUnit,P_Language From,P_Language To,string Source, ref Dictionary<string, UnitSequence> Sequences)
+        public static bool FindTranslatedCache(BaseUnit GetUnit,P_Language From,P_Language To,string Source, ref Dictionary<string, UnitSequence> Sequences)
         {
             CacheCall Call = new CacheCall();
             Call.SendString = Source;

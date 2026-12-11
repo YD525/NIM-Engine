@@ -14,7 +14,6 @@ using System.Linq;
 using System;
 using NIM_Plugin.Interface.Events;
 using NIM_Plugin.Engine.Unit;
-using NIM_Plugin.Interface.Engine.Unit;
 using NIMEngine.ADO;
 using NIMEngine.Engine.Core;
 using NIMEngine.Game;
@@ -91,7 +90,7 @@ public class Engine_Core
             return Params.Data;
         }
         P_Game SetGameType = P_Game.Null;
-        if (P_Skyrim.IsBookContent(BaseUnit.ToBaseUnit(Params.Data.Units[0]), ref SetGameType))
+        if (P_Skyrim.IsBookContent(Params.Data.Units[0], ref SetGameType))
         {
             List<UnitChunk> Chunks = new List<UnitChunk>();
             List<BaseUnit> Units = new List<BaseUnit>();
@@ -131,7 +130,7 @@ public class Engine_Core
                 if (SetLength + UnitTokenLen < NIM_Engine.Config.BucketLengthLimit)
                 {
                     SetLength += UnitTokenLen;
-                    NewUnitGroup.Units.Add(BaseUnit.ToBaseUnit(Units[i]));
+                    NewUnitGroup.Units.Add(Units[i]);
                 }
                 else
                 {
