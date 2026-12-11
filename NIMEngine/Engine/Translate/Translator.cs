@@ -248,9 +248,16 @@ namespace NIMEngine.Translate
             return Task.FromResult<UnitGroupProvider>(null);
         }
 
-        public void ControlBatchTranslation(TranslationControlCode ControlCode)
+        public bool ControlBatchTranslation(TranslationControlCode ControlCode)
         {
-            this.BatchCore?.ControlTranslation(ControlCode);
+            if (this.BatchCore != null)
+            {
+                this.BatchCore.ControlTranslation(ControlCode);
+
+                return true;
+            }
+
+            return false;
         }
 
 
