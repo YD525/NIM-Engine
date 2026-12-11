@@ -76,13 +76,14 @@ namespace NIMEngine.Translate
 
             return null;
         }
-        public bool SetTo(string LanguageName)
+        public bool SetTo(string LanguageName,int TranslatedCount)
         {
             var Lang = LanguageHub.GetLang(LanguageName);
 
             if (Lang != null)
             {
                 _To = Lang;
+                this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(TranslatedCount, this._To);
                 return true;
             }
 
@@ -145,7 +146,7 @@ namespace NIMEngine.Translate
         #endregion
 
         #region Init API
-        public void Init(string UniqueID, List<I_BaseUnit> BaseUnits, int TranslatedCount)
+        public void Init(string UniqueID, List<I_BaseUnit> BaseUnits)
         {
             this._ID = UniqueID;
 
@@ -154,7 +155,7 @@ namespace NIMEngine.Translate
             TranslationScheduler = new SequentialTranslationScheduler();
 
             SetFrom(P_Language.English.Name);
-            SetTo(P_Language.English.Name);
+            SetTo(P_Language.English.Name,0);
 
             List<BaseUnit> TempBaseUnits = new List<BaseUnit>();
 
@@ -162,8 +163,6 @@ namespace NIMEngine.Translate
             {
                 TempBaseUnits.Add(BaseUnit.ToBaseUnit(BaseUnits[i]));
             }
-
-            SyncTranslatedCount(TranslatedCount);
 
             Units = TempBaseUnits;
         }
@@ -295,14 +294,6 @@ namespace NIMEngine.Translate
             this.Container?.Clear();
             this.BatchCore?.Close();
             GetLink()?.Clear();
-        }
-
-        #endregion
-
-        #region Self Func
-        private void SyncTranslatedCount(int TranslatedCount)
-        {
-            this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(TranslatedCount, this._To);
         }
 
         #endregion
