@@ -458,7 +458,7 @@ namespace NIMEngine.Unit
             Init(0, SingleUnit, AggregationMode.Single);
         }
 
-        public BaseUnit GetFrist()
+        public BaseUnit GetFirst()
         {
             if (Units.Count > 0)
             {

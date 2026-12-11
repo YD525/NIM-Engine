@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using NIM_Plugin.Translate;
 using NIMEngine.Engine;
 using NIMEngine.Game;
 using NIMEngine.Language;
@@ -28,7 +29,7 @@ namespace NIMEngine.Translate
             _scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
         }
 
-        internal async Task<UnitGroup> TranslateAsync(
+        internal async Task<UnitGroupProvider> TranslateAsync(
             EngineRequest request,
             CancellationToken cancellationToken)
         {
@@ -40,7 +41,7 @@ namespace NIMEngine.Translate
             if (results.Count != 1 || results[0] == null)
                 throw new InvalidOperationException(
                     "The translation scheduler returned no result for a single request.");
-            return results[0];
+            return new UnitGroupProvider(results[0]);
         }
     }
 

@@ -66,6 +66,8 @@ namespace NIMEngine.Translate
     /// </summary>
     public class Batch_Core
     {
+        public Translator TranslatorRef = null;
+
         private static readonly TimeSpan DefaultCancellationTimeout = TimeSpan.FromSeconds(5);
         private readonly object _runLock = new object();
         private AsyncPauseGate _pauseGate = new AsyncPauseGate();
@@ -80,10 +82,6 @@ namespace NIMEngine.Translate
 
         public ConcurrentQueue<BaseUnit> TranslatedQueue = new ConcurrentQueue<BaseUnit>();
      
-  
-        public Translator TranslatorRef = null;
-
-        
         public readonly object CacheSetGetLock = new object();
 
         public Dictionary<string, string> DequeueCache = new Dictionary<string, string>();
@@ -551,7 +549,7 @@ namespace NIMEngine.Translate
                     return;
                 }
 
-                UnitGroup translated = await TranslatorRef.TranslateBatchAsync(
+                var translated = await TranslatorRef.TranslateBatchAsync(
                     new EngineRequest(
                         this.TranslatorRef, 
                         this.TranslatorRef.CustomAIParam,
@@ -564,7 +562,7 @@ namespace NIMEngine.Translate
                 cancellationToken.ThrowIfCancellationRequested();
                 if (translated != null)
                 {
-                    TryAddTranslated(generation, cancellationToken, TranslatorRef.ID, translated);
+                    TryAddTranslated(generation, cancellationToken, TranslatorRef.ID, (UnitGroup)translated.GetUnitGroup());
                 }
             }
             finally

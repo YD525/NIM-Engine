@@ -95,10 +95,10 @@ public class Engine_Core
             List<UnitChunk> Chunks = new List<UnitChunk>();
             List<BaseUnit> Units = new List<BaseUnit>();
 
-            var GetFrist = SetUnitGroup.GetFrist();
+            var GetFirst = SetUnitGroup.GetFirst();
             List<string> UseModels = new List<string>();
 
-            Units.AddRange(ChunkTranslationUnit(GetFrist, ref Chunks));
+            Units.AddRange(ChunkTranslationUnit(GetFirst, ref Chunks));
 
             string MergeLine = "";
 
@@ -209,7 +209,7 @@ public class Engine_Core
                 }
             }
             UnitGroup ReturnItem = new UnitGroup();
-            BaseUnit SingleUnit = new BaseUnit(GetFrist.FileUniqueKey, GetFrist.Key, GetFrist.Type, GetFrist.Original, MergeLine, GetFrist.Emotion, 100);
+            BaseUnit SingleUnit = new BaseUnit(GetFirst.FileUniqueKey, GetFirst.Key, GetFirst.Type, GetFirst.Original, MergeLine, GetFirst.Emotion, 100);
 
             ReturnItem.Units.Add(SingleUnit);
 
