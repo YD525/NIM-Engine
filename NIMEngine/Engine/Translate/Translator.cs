@@ -76,13 +76,14 @@ namespace NIMEngine.Translate
 
             return null;
         }
-        public bool SetTo(string LanguageName)
+        public bool SetTo(string LanguageName,int TranslatedCount)
         {
             var Lang = LanguageHub.GetLang(LanguageName);
 
             if (Lang != null)
             {
                 _To = Lang;
+                this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(TranslatedCount, this._To);
                 return true;
             }
 
@@ -145,7 +146,7 @@ namespace NIMEngine.Translate
         #endregion
 
         #region Init API
-        public void Init(string UniqueID, List<I_BaseUnit> BaseUnits, int Addition)
+        public void Init(string UniqueID, List<I_BaseUnit> BaseUnits)
         {
             this._ID = UniqueID;
 
@@ -154,7 +155,7 @@ namespace NIMEngine.Translate
             TranslationScheduler = new SequentialTranslationScheduler();
 
             SetFrom(P_Language.English.Name);
-            SetTo(P_Language.English.Name);
+            SetTo(P_Language.English.Name,0);
 
             List<BaseUnit> TempBaseUnits = new List<BaseUnit>();
 
@@ -165,7 +166,7 @@ namespace NIMEngine.Translate
 
             Units = TempBaseUnits;
         }
-        public async Task PrepareAsync(int Addition, GetLinkEvent GetLinkCall)
+        public async Task PrepareAsync(ResolveModLinksEvent GetLinkCall)
         {
             if (Container == null)
             {
@@ -180,8 +181,6 @@ namespace NIMEngine.Translate
                 {
                     BatchCore = new Batch_Core(this, true);
                 }
-
-                SyncTranslatedCount(Addition);
 
                 BatchCore.SetStage(TranslationStage.PreparingBuckets);
 
@@ -295,14 +294,6 @@ namespace NIMEngine.Translate
             this.Container?.Clear();
             this.BatchCore?.Close();
             GetLink()?.Clear();
-        }
-
-        #endregion
-
-        #region Self Func
-        private void SyncTranslatedCount(int Addition)
-        {
-            this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(Addition, this._To);
         }
 
         #endregion

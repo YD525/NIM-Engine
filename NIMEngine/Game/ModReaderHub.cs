@@ -53,7 +53,7 @@ namespace NIMEngine.Game
     {
         public Dictionary<string, P_ModString> Lines = new Dictionary<string, P_ModString>();
     }
-    public class P_ModReader
+    public class ModReaderHub
     {
         public static HashSet<string> SupportedFileExtensions = new HashSet<string>();
         public static HashSet<string> SupportedDirectoryStructs = new HashSet<string>();
@@ -103,11 +103,11 @@ namespace NIMEngine.Game
 
             if (CanUseReaders.Count > 0)
             {
-                P_ModReader.HaveReader = true;
+                ModReaderHub.HaveReader = true;
             }
             else
             {
-                P_ModReader.HaveReader = false;
+                ModReaderHub.HaveReader = false;
             }
         }
 
