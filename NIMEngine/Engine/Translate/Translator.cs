@@ -184,7 +184,6 @@ namespace NIMEngine.Translate
                 if (BatchCore == null)
                 {
                     BatchCore = new Batch_Core(this, true);
-                    BatchCore.Init();
                 }
 
                 SyncTranslatedCount(Addition);
@@ -195,6 +194,8 @@ namespace NIMEngine.Translate
                 {
                     Container.Build();
                 });
+
+                BatchCore.Init();
 
                 BatchCore.SetStage(TranslationStage.BucketsCreated);
             }
@@ -216,24 +217,27 @@ namespace NIMEngine.Translate
         /// <returns>
         /// A task containing the translated unit group, or null if no valid unit or bucket is available.
         /// </returns>
-        public Task<UnitGroup> TranslateSingleAsync(EngineRequest parameters, CancellationToken cancellationToken)
+        public Task<UnitGroupProvider> TranslateSingleAsync(object parameters, CancellationToken cancellationToken)
         {
-            if (parameters.Data != null && parameters.Data.Units != null && parameters.Data.Units.Count > 0)
+            var setParameters = parameters as EngineRequest;
+
+            if (setParameters.Data != null && setParameters.Data.Units != null && setParameters.Data.Units.Count > 0)
             {
                 if (this.Container != null)
                 {
-                    var CurrentKey = parameters.Data.GetFrist().Key;
+                    var CurrentKey = setParameters.Data.GetFirst().Key;
 
                     var CurrentBucket = this.Container.FindBucketByKey(CurrentKey);
                     CurrentBucket.ReSetTranslatedByKey(CurrentKey);
 
-                    parameters.Data = CurrentBucket;
+                    setParameters.Data = CurrentBucket;
 
                     var pipeline = new TranslationPipeline(
                      TranslationProvider,
                      TranslationStore,
                      TranslationScheduler);
-                    return pipeline.TranslateAsync(parameters, cancellationToken);
+
+                    return pipeline.TranslateAsync(setParameters, cancellationToken);
                 }
             }
             else
@@ -241,7 +245,7 @@ namespace NIMEngine.Translate
                 //Please click Batch Translation first. Once all translations are complete, you can use Manual Translation.
             }
 
-            return Task.FromResult<UnitGroup>(null);
+            return Task.FromResult<UnitGroupProvider>(null);
         }
 
         /// <summary>
@@ -251,13 +255,13 @@ namespace NIMEngine.Translate
         /// <param name="parameters">The translation request containing the units and translation options.</param>
         /// <param name="cancellationToken">The token that cancels the translation.</param>
         /// <returns>A task containing the translated unit group.</returns>
-        public Task<UnitGroup> TranslateBatchAsync(EngineRequest parameters, CancellationToken cancellationToken)
+        public Task<UnitGroupProvider> TranslateBatchAsync(object parameters, CancellationToken cancellationToken)
         {
             var pipeline = new TranslationPipeline(
                         TranslationProvider,
                         TranslationStore,
                         TranslationScheduler);
-            return pipeline.TranslateAsync(parameters, cancellationToken);
+            return pipeline.TranslateAsync((EngineRequest)parameters, cancellationToken);
         }
 
         public void UnifiedSymbols()
@@ -285,6 +289,7 @@ namespace NIMEngine.Translate
        
         public void Close()
         {
+            this.Container?.Clear();
             GetBatchCore()?.Close();
             GetLink()?.Clear();
         }
