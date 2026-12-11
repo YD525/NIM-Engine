@@ -25,7 +25,7 @@ namespace NIMEngine.Translate
         #region InFo
         public string Name { get; } = "Aggregated Translator";
         public string Author { get; } = "NIM Engine";
-        public string Description { get; } = "A general-purpose text translator developed by the NIM creators, with a focus on translation speed and consistency.";
+        public string Description { get; } = "A general-purpose text translator developed by the NIM creators, with a focus on translation speed, quality and consistency.";
         public float Version { get; } = 1.0f;
 
         #endregion

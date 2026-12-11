@@ -132,6 +132,7 @@ namespace NIMEngine.Engine
             int TotalToProcess = TempUnits.Count;
             int ProcessedCount = 0;
             int UpdateInterval = Math.Max(1, TotalToProcess / 100);
+            var ITempUnits = ToIBaseUnits(TempUnits);
 
             foreach (var GetItem in TempUnits)
             {
@@ -148,7 +149,7 @@ namespace NIMEngine.Engine
 
                 if (GetItem.Type.ToUpper() == "BOOK")
                 {
-                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ToIBaseUnits(TempUnits), GetItem);
+                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ITempUnits, GetItem);
 
                     if (GetLinkKeys != null)
                     {
@@ -188,7 +189,7 @@ namespace NIMEngine.Engine
                 }
                 else
                 {
-                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ToIBaseUnits(TempUnits), GetItem);
+                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ITempUnits, GetItem);
 
                     if (GetLinkKeys != null)
                     {
