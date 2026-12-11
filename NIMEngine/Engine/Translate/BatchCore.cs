@@ -75,6 +75,7 @@ namespace NIMEngine.Translate
         private CancellationTokenSource _cancelSource;
         private Task _runTask = Task.CompletedTask;
         private Exception _lastError;
+
         private TranslationRunState _state = TranslationRunState.Created;
         private TranslationStage _stage = TranslationStage.Null;
 
@@ -106,7 +107,7 @@ namespace NIMEngine.Translate
             }
         }
 
-        public void ControlTranslation(TranslationControlCode ControlCode)
+        public void ControlTranslation(P_ControlCode ControlCode)
         {
             if (ControlCode == TranslationControlCode.Start)
             {
@@ -125,36 +126,41 @@ namespace NIMEngine.Translate
             else
             if (ControlCode == TranslationControlCode.Cancel)
             {
-                Task.Run(async () =>
-                {
-                    await CancelAsync();
-                });
+                TaskCancellation.ObserveFailure(CancelAsync());
             }
         }
-
-        /// <summary>
-        /// Gets the current lifecycle state.
-        /// </summary>
-        public TranslationRunState State
+        public bool CheckControl(P_ControlCode ControlCode)
         {
-            get
+            if (ControlCode == P_ControlCode.Start)
             {
-                lock (_runLock)
+                if (_stage == TranslationStage.BucketsCreated)
                 {
-                    return _state;
+                    return true;
                 }
             }
-        }
-
-        public TranslationStage Stage
-        {
-            get
+            else
+            if (ControlCode == P_ControlCode.Pause)
             {
-                lock (_runLock)
+                if (_state == TranslationRunState.Running)
                 {
-                    return _stage;
+                    return true;
                 }
             }
+            else
+            if (ControlCode == P_ControlCode.Resume)
+            {
+                if (_state == TranslationRunState.Paused)
+                {
+                    return true;
+                }
+            }
+            else
+            if (ControlCode == P_ControlCode.Cancel)
+            {
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -195,15 +201,6 @@ namespace NIMEngine.Translate
         }
 
         /// <summary>
-        /// Gets the number of units in the initialized batch.
-        /// </summary>
-        /// <returns>The unit count, or zero when no batch is initialized.</returns>
-        public int GetCount()
-        {
-            return TranslatorRef?.Container?.GetCount() ?? 0;
-        }
-
-        /// <summary>
         /// Initializes a batch and places its lifecycle in the created state.
         /// </summary>
         /// <param name="BaseUnits">The source units to bucket.</param>
@@ -221,14 +218,17 @@ namespace NIMEngine.Translate
         }
 
         public void SetStage(TranslationStage Stage)
-        { 
-            _stage = Stage;
+        {
+            lock (_runLock)
+            {
+                _stage = Stage;
+            }
         }
 
         /// <summary>
         /// Starts the initialized batch through the compatibility facade.
         /// </summary>
-        public void Start()
+        private void Start()
         {
             TaskCancellation.ObserveFailure(StartAsync());
         }
@@ -240,7 +240,7 @@ namespace NIMEngine.Translate
         /// <exception cref="InvalidOperationException">
         /// No batch is initialized or the previous run requires reinitialization.
         /// </exception>
-        public Task StartAsync()
+        private Task StartAsync()
         {
             lock (_runLock)
             {
@@ -275,25 +275,9 @@ namespace NIMEngine.Translate
         }
 
         /// <summary>
-        /// Resumes scheduling and result publication after a cooperative pause.
-        /// </summary>
-        public void Keep()
-        {
-            Resume();
-        }
-
-        /// <summary>
-        /// Pauses scheduling and result publication at the next cooperative checkpoint.
-        /// </summary>
-        public void Stop()
-        {
-            Pause();
-        }
-
-        /// <summary>
         /// Pauses the active run without suspending or aborting a thread.
         /// </summary>
-        public void Pause()
+        private void Pause()
         {
             lock (_runLock)
             {
@@ -310,7 +294,7 @@ namespace NIMEngine.Translate
         /// <summary>
         /// Resumes a cooperatively paused run.
         /// </summary>
-        public void Resume()
+        private void Resume()
         {
             lock (_runLock)
             {
@@ -393,7 +377,7 @@ namespace NIMEngine.Translate
                 return item;
             }
 
-            TranslationRunState state = State;
+            TranslationRunState state = _state;
             IsEnd = (state == TranslationRunState.Completed || state == TranslationRunState.Failed) &&
                 GetWorkingThreadCount() == 0;
             return null;

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.UI.WebControls;
@@ -183,12 +184,12 @@ namespace NIMEngine.Translate
 
                 BatchCore.SetStage(TranslationStage.PreparingBuckets);
 
+                BatchCore.Init();
+
                 await Task.Run(() =>
                 {
                     Container.Build();
                 });
-
-                BatchCore.Init();
 
                 BatchCore.SetStage(TranslationStage.BucketsCreated);
             }
@@ -248,7 +249,19 @@ namespace NIMEngine.Translate
             return Task.FromResult<UnitGroupProvider>(null);
         }
 
-        public bool ControlBatchTranslation(TranslationControlCode ControlCode)
+        #region BatchTranslate API
+        public bool Batch_CheckControl(P_ControlCode ControlCode)
+        {
+            if (this.BatchCore != null)
+            {
+                this.BatchCore.CheckControl(ControlCode);
+
+                return true;
+            }
+
+            return false;
+        }
+        public bool Batch_ControlTranslation(P_ControlCode ControlCode)
         {
             if (this.BatchCore != null)
             {
@@ -259,7 +272,17 @@ namespace NIMEngine.Translate
 
             return false;
         }
+        public I_BaseUnit Batch_DequeueTranslated(out bool IsEnd)
+        {
+            if (this.BatchCore != null)
+            {
+                return this.BatchCore.DequeueTranslated(out IsEnd);
+            }
 
+            IsEnd = true;
+            return null;
+        }
+        #endregion
 
         #endregion
 
