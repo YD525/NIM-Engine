@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web.UI.WebControls;
 using NIM_Plugin.Engine.Unit;
 using NIM_Plugin.Language;
 using NIM_Plugin.Link;
@@ -133,15 +131,29 @@ namespace NIMEngine.Translate
 
         #endregion
 
-        //TranslationProvider Now is Translator Provider From TranslatorHub
-        #region A
-        /// <summary>Gets or sets the provider used to translate domain requests.</summary>
+        // These should preferably not be exposed here, because users can now implement
+        // their own Translators and define their own translation workflows.
+        // Providing pipeline components here would therefore be inappropriate.
+        //
+        // The default Translator is implemented by us. If users want to customize its
+        // translation workflow, they can work directly with EngineCore.
+        //
+        // In the future, I plan to introduce an interface-based mechanism for controlling
+        // the translation workflow at the EngineCore level. This will allow plugins to
+        // modify the workflow of EngineCore, which will also affect the default Translator
+        // since it relies on EngineCore.
+        //
+        // If users choose to implement their own Translator, they must implement the entire
+        // translation workflow themselves and cannot reuse the existing EngineCore.
+        //↓
+        #region Old
+        // <summary>Gets or sets the provider used to translate domain requests.</summary>
         public ITranslationProvider TranslationProvider { get; set; }
 
-        /// <summary>Gets or sets the provider-neutral translation store.</summary>
+        // <summary>Gets or sets the provider-neutral translation store.</summary>
         public ITranslationStore TranslationStore { get; set; }
 
-        /// <summary>Gets or sets the execution and cancellation policy.</summary>
+        // <summary>Gets or sets the execution and cancellation policy.</summary>
         public ITranslationScheduler TranslationScheduler { get; set; }
 
         #endregion
@@ -261,7 +273,7 @@ namespace NIMEngine.Translate
 
             return false;
         }
-        public bool Batch_ControlTranslation(P_ControlCode ControlCode)
+        public bool Batch_Control(P_ControlCode ControlCode)
         {
             if (this.BatchCore != null)
             {
