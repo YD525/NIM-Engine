@@ -19,9 +19,17 @@ using NIMEngine.Unit;
 
 namespace NIMEngine.Translate
 {
-    public delegate List<BaseUnit> CheckLinks(List<BaseUnit> TempUnits, BaseUnit Unit);
+   
     public class Translator : I_TranslatorProvider
     {
+        #region InFo
+        public string Name { get; } = "Aggregated Translator";
+        public string Author { get; } = "NIM Engine";
+        public string Description { get; } = "A general-purpose text translator developed by the NIM creators, with a focus on translation speed and consistency.";
+        public float Version { get; } = 1.0f;
+
+        #endregion
+
         #region UniqueID
         public string ID { get { return _ID; } }
 
@@ -137,7 +145,7 @@ namespace NIMEngine.Translate
         #endregion
 
         #region Init API
-        public void Init(string UniqueID, List<I_BaseUnit> BaseUnits, int Addition, CheckLinks CheckLinksEvent)
+        public void Init(string UniqueID, List<I_BaseUnit> BaseUnits, int Addition)
         {
             this._ID = UniqueID;
 
@@ -148,7 +156,6 @@ namespace NIMEngine.Translate
             SetFrom(P_Language.English.Name);
             SetTo(P_Language.English.Name);
 
-
             List<BaseUnit> TempBaseUnits = new List<BaseUnit>();
 
             for (int i = 0; i < BaseUnits.Count; i++)
@@ -158,7 +165,7 @@ namespace NIMEngine.Translate
 
             Units = TempBaseUnits;
         }
-        public async Task PrepareAsync(int Addition, CheckLinks CheckLinksEvent)
+        public async Task PrepareAsync(int Addition, GetLinkEvent GetLinkCall)
         {
             if (Container == null)
             {
@@ -167,10 +174,7 @@ namespace NIMEngine.Translate
                     NIM_Engine.Config.MaxThreadCount = 1;
                 }
 
-                Container = new P_BucketContainer(this, this.Units)
-                {
-                    CheckLinksEvent = CheckLinksEvent
-                };
+                Container = new P_BucketContainer(this, this.Units, GetLinkCall);
 
                 if (BatchCore == null)
                 {

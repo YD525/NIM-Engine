@@ -51,8 +51,6 @@ namespace NIMEngine.Engine
             return null;
         }
 
-        public CheckLinks CheckLinksEvent = null;
-
         public void Clear()
         {
             TempUnits.Clear();
@@ -87,18 +85,49 @@ namespace NIMEngine.Engine
             return GetUnitsCount() + GetBookCount();
         }
 
+        public List<I_BaseUnit> ToIBaseUnits(List<BaseUnit> Units)
+        {
+            List<I_BaseUnit> IUnits = new List<I_BaseUnit>();
+
+            foreach (var GetBaseUnit in Units)
+            {
+                IUnits.Add(GetBaseUnit);
+            }
+
+            return IUnits;
+        }
+
+        private List<BaseUnit> GetTempUnitsByKeys(Dictionary<string,BaseUnit> DictTempUnits,List<string>Keys)
+        {
+            List<BaseUnit> Units = new List<BaseUnit>();
+
+            foreach (var GetKey in Keys)
+            {
+                Units.Add(DictTempUnits[GetKey]);
+            }
+            
+            return Units;
+        }
+
         public void ChooseLinks()
         {
-            if (CheckLinksEvent == null)
+            MarkHeadsPercent = 0;
+
+            if (GetLinksEvent == null)
             {
-                MarkHeadsPercent = 20;
                 return;
             }
 
-            MarkHeadsPercent = 0;
+            MarkHeadsPercent = 20;
 
             List<BaseUnit> WaitDeletes = new List<BaseUnit>();
             HashSet<string> HandledInThisStage = new HashSet<string>();
+            Dictionary<string, BaseUnit> DictTempUnits = new Dictionary<string, BaseUnit>();
+
+            foreach (var GetTempUnit in TempUnits)
+            {
+                DictTempUnits[GetTempUnit.Key] = GetTempUnit;
+            }
 
             int TotalToProcess = TempUnits.Count;
             int ProcessedCount = 0;
@@ -119,10 +148,12 @@ namespace NIMEngine.Engine
 
                 if (GetItem.Type.ToUpper() == "BOOK")
                 {
-                    var GetLinks = CheckLinksEvent.Invoke(TempUnits, GetItem);
+                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ToIBaseUnits(TempUnits), GetItem);
 
-                    if (GetLinks != null)
+                    if (GetLinkKeys != null)
                     {
+                        var GetLinks = GetTempUnitsByKeys(DictTempUnits,GetLinkKeys);
+
                         var DistinctLinks = GetLinks.GroupBy(Link => Link.Key).Select(L => L.First()).ToList();
                         var FilteredLinks = DistinctLinks.Where(Link => !HandledInThisStage.Contains(Link.Key)).ToList();
                         if (FilteredLinks.Count == 0)
@@ -157,12 +188,14 @@ namespace NIMEngine.Engine
                 }
                 else
                 {
-                    var GetLinks = CheckLinksEvent.Invoke(TempUnits, GetItem);
+                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ToIBaseUnits(TempUnits), GetItem);
 
-                    if (GetLinks != null)
+                    if (GetLinkKeys != null)
                     {
-                        if (GetLinks.Count > 1)//Only projects with more than one item can establish a sequence
+                        if (GetLinkKeys.Count > 1)//Only projects with more than one item can establish a sequence
                         {
+                            var GetLinks = GetTempUnitsByKeys(DictTempUnits,GetLinkKeys);
+
                             var DistinctLinks = GetLinks.GroupBy(Link => Link.Key).Select(L => L.First()).ToList();
                             var FilteredLinks = DistinctLinks.Where(Link => !HandledInThisStage.Contains(Link.Key)).ToList();
                             if (FilteredLinks.Count == 0)
@@ -219,12 +252,15 @@ namespace NIMEngine.Engine
             MarkHeadsPercent = 20;
         }
 
+        private GetLinkEvent GetLinksEvent = null;
         public I_TranslatorProvider TranslatorRef;
-        public P_BucketContainer(I_TranslatorProvider TranslatorRef, List<BaseUnit> BaseUnits)
+        public P_BucketContainer(I_TranslatorProvider TranslatorRef, List<BaseUnit> BaseUnits, GetLinkEvent GetLinkCall)
         {
             this.TranslatorRef = TranslatorRef;
 
             this.TempUnits.AddRange(BaseUnits);
+
+            this.GetLinksEvent = GetLinkCall;
         }
 
         public void Build()
