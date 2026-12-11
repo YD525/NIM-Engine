@@ -85,7 +85,7 @@ namespace NIMEngine.Engine
             return GetUnitsCount() + GetBookCount();
         }
 
-        public List<string> ToKeys(List<BaseUnit> Units)
+        private List<string> ToKeys(List<BaseUnit> Units)
         {
             List<string> Keys = new List<string>();
 
