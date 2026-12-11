@@ -253,9 +253,9 @@ namespace NIMEngine.Engine
             MarkHeadsPercent = 20;
         }
 
-        private GetLinkEvent GetLinksEvent = null;
+        private ResolveModLinksEvent GetLinksEvent = null;
         public I_TranslatorProvider TranslatorRef;
-        public P_BucketContainer(I_TranslatorProvider TranslatorRef, List<BaseUnit> BaseUnits, GetLinkEvent GetLinkCall)
+        public P_BucketContainer(I_TranslatorProvider TranslatorRef, List<BaseUnit> BaseUnits, ResolveModLinksEvent GetLinkCall)
         {
             this.TranslatorRef = TranslatorRef;
 

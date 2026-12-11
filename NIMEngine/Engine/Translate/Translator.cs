@@ -145,7 +145,7 @@ namespace NIMEngine.Translate
         #endregion
 
         #region Init API
-        public void Init(string UniqueID, List<I_BaseUnit> BaseUnits, int Addition)
+        public void Init(string UniqueID, List<I_BaseUnit> BaseUnits, int TranslatedCount)
         {
             this._ID = UniqueID;
 
@@ -163,9 +163,11 @@ namespace NIMEngine.Translate
                 TempBaseUnits.Add(BaseUnit.ToBaseUnit(BaseUnits[i]));
             }
 
+            SyncTranslatedCount(TranslatedCount);
+
             Units = TempBaseUnits;
         }
-        public async Task PrepareAsync(int Addition, GetLinkEvent GetLinkCall)
+        public async Task PrepareAsync(ResolveModLinksEvent GetLinkCall)
         {
             if (Container == null)
             {
@@ -180,8 +182,6 @@ namespace NIMEngine.Translate
                 {
                     BatchCore = new Batch_Core(this, true);
                 }
-
-                SyncTranslatedCount(Addition);
 
                 BatchCore.SetStage(TranslationStage.PreparingBuckets);
 
@@ -300,9 +300,9 @@ namespace NIMEngine.Translate
         #endregion
 
         #region Self Func
-        private void SyncTranslatedCount(int Addition)
+        private void SyncTranslatedCount(int TranslatedCount)
         {
-            this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(Addition, this._To);
+            this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(TranslatedCount, this._To);
         }
 
         #endregion
