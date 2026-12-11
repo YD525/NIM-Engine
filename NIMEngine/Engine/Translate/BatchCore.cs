@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NIM_Plugin.Engine.Unit;
 using NIM_Plugin.Interface.Events;
+using NIM_Plugin.Translate;
 using NIMEngine.Engine;
 using NIMEngine.Events;
 using NIMEngine.Language;
@@ -101,7 +102,7 @@ namespace NIMEngine.Translate
 
             if (ClearCache)
             {
-                TranslatorRef.ClearCache();
+                TranslatorRef.ClearLink();
             }
         }
 
@@ -550,13 +551,7 @@ namespace NIMEngine.Translate
                 }
 
                 var translated = await TranslatorRef.TranslateBatchAsync(
-                    new EngineRequest(
-                        this.TranslatorRef, 
-                        this.TranslatorRef.CustomAIParam,
-                        group, 
-                        true,
-                        LanguageHub.GetLang(this.TranslatorRef.GetFrom()),
-                        LanguageHub.GetLang(this.TranslatorRef.GetTo())),
+                    new EngineRequestProvider(new EngineRequest(this.TranslatorRef, this.TranslatorRef.CustomAIParam,group, true,LanguageHub.GetLang(this.TranslatorRef.GetFrom()),LanguageHub.GetLang(this.TranslatorRef.GetTo()))),
                     cancellationToken).ConfigureAwait(false);
                 await pauseGate.WaitAsync(cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();

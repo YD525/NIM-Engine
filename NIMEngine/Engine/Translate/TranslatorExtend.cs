@@ -52,7 +52,7 @@ namespace NIMEngine.Translate
         }
         public static void ClearTranslationCache(this Translator Translator)
         {
-            Translator.ClearCache();
+            Translator.ClearLink();
         }
         public static void UnifiedSymbols(this Translator Translator)
         {
