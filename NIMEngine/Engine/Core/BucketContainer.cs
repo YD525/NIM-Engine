@@ -85,16 +85,16 @@ namespace NIMEngine.Engine
             return GetUnitsCount() + GetBookCount();
         }
 
-        public List<I_BaseUnit> ToIBaseUnits(List<BaseUnit> Units)
+        public List<string> ToKeys(List<BaseUnit> Units)
         {
-            List<I_BaseUnit> IUnits = new List<I_BaseUnit>();
+            List<string> Keys = new List<string>();
 
             foreach (var GetBaseUnit in Units)
             {
-                IUnits.Add(GetBaseUnit);
+                Keys.Add(GetBaseUnit.Key);
             }
 
-            return IUnits;
+            return Keys;
         }
 
         private List<BaseUnit> GetTempUnitsByKeys(Dictionary<string,BaseUnit> DictTempUnits,List<string>Keys)
@@ -132,7 +132,7 @@ namespace NIMEngine.Engine
             int TotalToProcess = TempUnits.Count;
             int ProcessedCount = 0;
             int UpdateInterval = Math.Max(1, TotalToProcess / 100);
-            var ITempUnits = ToIBaseUnits(TempUnits);
+            var ITempKeys = ToKeys(TempUnits);
 
             foreach (var GetItem in TempUnits)
             {
@@ -149,7 +149,7 @@ namespace NIMEngine.Engine
 
                 if (GetItem.Type.ToUpper() == "BOOK")
                 {
-                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ITempUnits, GetItem);
+                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ITempKeys, GetItem.Key);
 
                     if (GetLinkKeys != null)
                     {
@@ -189,7 +189,7 @@ namespace NIMEngine.Engine
                 }
                 else
                 {
-                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ITempUnits, GetItem);
+                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ITempKeys, GetItem.Key);
 
                     if (GetLinkKeys != null)
                     {
