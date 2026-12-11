@@ -19,7 +19,7 @@ namespace NIMEngine.Translate
         Null = 0,
 
         /// <summary>Bucket creation has started.</summary>
-        CreatingBuckets,
+        PreparingBuckets,
 
         /// <summary>Bucket creation has completed.</summary>
         BucketsCreated,
