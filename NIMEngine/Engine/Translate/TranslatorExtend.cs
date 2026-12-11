@@ -153,10 +153,6 @@ namespace NIMEngine.Translate
             return GetState;
         }
 
-        public static void SyncTranslatedCount(this Translator Translator,int Addition)
-        {
-            Translator.GetAggregationCore().TranslatedCount = NIM_Engine.CalcTranslatedCount(Addition,LanguageHub.GetLang(Translator.GetTo()));
-        }
         public static bool SetCloudData(this Translator Translator,int FileUniqueKey, string Key, string SourceText, string TransText,List<string>Models)
         {
             var To_Lang = LanguageHub.GetLang(Translator.GetTo());

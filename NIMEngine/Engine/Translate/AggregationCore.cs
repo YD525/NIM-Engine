@@ -64,7 +64,7 @@ namespace NIMEngine.Translate
     /// <summary>
     /// Coordinates batch translation through task-based workers and cooperative lifecycle controls.
     /// </summary>
-    public class Aggregation_Core
+    public class Batch_Core
     {
         private static readonly TimeSpan DefaultCancellationTimeout = TimeSpan.FromSeconds(5);
         private readonly object _runLock = new object();
@@ -78,7 +78,6 @@ namespace NIMEngine.Translate
         private int _activeWorkerCount;
         private int _runGeneration;
 
-        public P_BucketContainer Container = null;
         public ConcurrentQueue<BaseUnit> TranslatedQueue = new ConcurrentQueue<BaseUnit>();
      
   
@@ -98,7 +97,7 @@ namespace NIMEngine.Translate
         /// <param name="SetTranslator">The translator that executes each bucket.</param>
         /// <param name="ClearCache">Whether to clear the translator link cache before initialization.</param>
         /// <exception cref="ArgumentNullException"><paramref name="SetTranslator"/> is <c>null</c>.</exception>
-        public Aggregation_Core(Translator SetTranslator, bool ClearCache = false)
+        public Batch_Core(Translator SetTranslator, bool ClearCache = false)
         {
             TranslatorRef = SetTranslator ?? throw new ArgumentNullException(nameof(SetTranslator));
 
@@ -176,7 +175,7 @@ namespace NIMEngine.Translate
         /// <returns>The unit count, or zero when no batch is initialized.</returns>
         public int GetCount()
         {
-            return Container?.GetCount() ?? 0;
+            return TranslatorRef?.Container?.GetCount() ?? 0;
         }
 
         /// <summary>
@@ -185,37 +184,20 @@ namespace NIMEngine.Translate
         /// <param name="BaseUnits">The source units to bucket.</param>
         /// <param name="Addition">The translated-count offset supplied by the consuming application.</param>
         /// <param name="CheckLinksEvent">The optional callback used to establish linked units.</param>
-        /// <returns><c>true</c> when initialization succeeds; otherwise, <c>false</c>.</returns>
-        public bool Init(List<BaseUnit> BaseUnits, int Addition, CheckLinks CheckLinksEvent)
+        public void Init()
         {
-            if (BaseUnits == null)
-            {
-                throw new ArgumentNullException(nameof(BaseUnits));
-            }
-
             Close();
-            
-            TranslatorRef.SyncTranslatedCount(Addition);
-            Container = new P_BucketContainer(TranslatorRef, BaseUnits)
-            {
-                CheckLinksEvent = CheckLinksEvent
-            };
-
-            _stage = TranslationStage.CreatingBuckets;
-            Container.Build();
-            _stage = TranslationStage.BucketsCreated;
-
-            if (NIM_Engine.Config.MaxThreadCount <= 0)
-            {
-                NIM_Engine.Config.MaxThreadCount = 1;
-            }
 
             lock (_runLock)
             {
                 _state = TranslationRunState.Created;
                 _lastError = null;
             }
-            return true;
+        }
+
+        public void SetStage(TranslationStage Stage)
+        { 
+            _stage = Stage;
         }
 
         /// <summary>
@@ -243,7 +225,8 @@ namespace NIMEngine.Translate
                 {
                     return _runTask;
                 }
-                if (Container == null || _stage != TranslationStage.BucketsCreated)
+
+                if (_stage != TranslationStage.BucketsCreated)
                 {
                     throw new InvalidOperationException(
                         "The translation batch must be initialized before it can start.");
@@ -256,7 +239,7 @@ namespace NIMEngine.Translate
 
                 BaseTranslatedCount = NIM_Engine.CalcTranslatedCount(0,LanguageHub.GetLang(TranslatorRef.GetTo()));
                 int generation = ++_runGeneration;
-                P_BucketContainer runContainer = Container;
+                P_BucketContainer runContainer = TranslatorRef.Container;
                 CancellationTokenSource runCancellation = _cancelSource;
                 AsyncPauseGate runPauseGate = _pauseGate;
                 _runTask = Task.Run(
@@ -568,7 +551,7 @@ namespace NIMEngine.Translate
                     return;
                 }
 
-                UnitGroup translated = await TranslatorRef.TranslateAsync(
+                UnitGroup translated = await TranslatorRef.TranslateBatchAsync(
                     new EngineRequest(
                         this.TranslatorRef, 
                         this.TranslatorRef.CustomAIParam,

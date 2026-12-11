@@ -19,6 +19,7 @@ using NIMEngine.Unit;
 
 namespace NIMEngine.Translate
 {
+    public delegate List<BaseUnit> CheckLinks(List<BaseUnit> TempUnits, BaseUnit Unit);
     public class Translator : I_TranslatorProvider
     {
         #region UniqueID
@@ -78,13 +79,18 @@ namespace NIMEngine.Translate
 
         #endregion
 
+        #region Units
+
+        public P_BucketContainer Container = null;
+        public List<BaseUnit> Units = new List<BaseUnit>();
+
+        #endregion
+
         #region Pipeline
 
         public TranslationPreprocessor Preprocessor = new TranslationPreprocessor();
-
+        public Batch_Core BatchCore;
         public Engine_Core EngineCore = new Engine_Core();
-
-        private Aggregation_Core AggregationCore = null;
 
         #region Link
 
@@ -96,7 +102,13 @@ namespace NIMEngine.Translate
 
         #endregion
 
-        //AggregationCore
+        //PrepareAsync
+        //     ↓
+        //BatchCore(Wait BucketsCreated Sign)
+        //     ↓
+        //   Ready
+
+        //EngineRequest
         //     ↓
         //Preprocessor
         //     ↓
@@ -122,14 +134,9 @@ namespace NIMEngine.Translate
 
         #endregion
         
-        public Translator(string UniqueID, bool ClearCache)
+        public Translator(string UniqueID)
         {
             this._ID = UniqueID;
-
-            if (AggregationCore == null)
-            {
-                AggregationCore = new Aggregation_Core(this, ClearCache);
-            }
 
             TranslationProvider = new LegacyTranslationProvider(this);
             TranslationStore = new NullTranslationStore();
@@ -148,54 +155,76 @@ namespace NIMEngine.Translate
                 TempBaseUnits.Add(BaseUnit.ToBaseUnit(BaseUnits[i]));
             }
 
-            if (this.AggregationCore != null)
-            {
-                this.AggregationCore.Close();
-
-                if (this.AggregationCore.Container != null)
-                {
-                    this.AggregationCore.Container.Clear();
-                }
-            }
-
-            if (AggregationCore != null)
-            {
-                if (!AggregationCore.Init(TempBaseUnits, Addition, CheckLinksEvent))
-                {
-                    throw (new Exception("Translator->Attempting to initialize at the wrong stage."));
-                }
-            }
-            else
-            {
-                throw (new Exception("Translator->Error: Null pointer."));
-            }
+            Units = TempBaseUnits;
         }
 
-        public Aggregation_Core GetAggregationCore()
+        public Batch_Core GetBatchCore()
         {
-            return this.AggregationCore;
+            return this.BatchCore;
+        }
+        private void SyncTranslatedCount(int Addition)
+        {
+            this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(Addition, this._To);
+        }
+
+        public async Task PrepareAsync(int Addition, CheckLinks CheckLinksEvent)
+        {
+            if (Container == null)
+            {
+                if (NIM_Engine.Config.MaxThreadCount <= 0)
+                {
+                    NIM_Engine.Config.MaxThreadCount = 1;
+                }
+
+                Container = new P_BucketContainer(this, this.Units)
+                {
+                    CheckLinksEvent = CheckLinksEvent
+                };
+
+                if (BatchCore == null)
+                {
+                    BatchCore = new Batch_Core(this, true);
+                    BatchCore.Init();
+                }
+
+                SyncTranslatedCount(Addition);
+
+                BatchCore.SetStage(TranslationStage.PreparingBuckets);
+
+                await Task.Run(() =>
+                {
+                    Container.Build();
+                });
+
+                BatchCore.SetStage(TranslationStage.BucketsCreated);
+            }
         }
 
         public void ClearCache()
         {
             DataLink.Clear();
         }
-       
+
         /// <summary>
-        /// Translates a parameter set asynchronously through the configured boundaries.
+        /// Translates a single unit asynchronously using its corresponding translation bucket.
+        /// Buckets must be created beforehand to ensure that single-unit translation
+        /// produces results consistent with batch translation by preserving contextual
+        /// relationships through the same bucket structure.
         /// </summary>
-        /// <param name="parameters">The units and preprocessing options to translate.</param>
+        /// <param name="parameters">The translation request containing the unit to translate.</param>
         /// <param name="cancellationToken">The token that cancels the translation.</param>
-        /// <returns>A task containing the translated unit group.</returns>
+        /// <returns>
+        /// A task containing the translated unit group, or null if no valid unit or bucket is available.
+        /// </returns>
         public Task<UnitGroup> TranslateSingleAsync(EngineRequest parameters, CancellationToken cancellationToken)
         {
             if (parameters.Data != null && parameters.Data.Units != null && parameters.Data.Units.Count > 0)
             {
-                if (this.AggregationCore.Container != null)
+                if (this.Container != null)
                 {
                     var CurrentKey = parameters.Data.GetFrist().Key;
 
-                    var CurrentBucket = this.AggregationCore.Container.FindBucketByKey(CurrentKey);
+                    var CurrentBucket = this.Container.FindBucketByKey(CurrentKey);
                     CurrentBucket.ReSetTranslatedByKey(CurrentKey);
 
                     parameters.Data = CurrentBucket;
@@ -212,9 +241,16 @@ namespace NIMEngine.Translate
                 //Please click Batch Translation first. Once all translations are complete, you can use Manual Translation.
             }
 
-            return null;
+            return Task.FromResult<UnitGroup>(null);
         }
 
+        /// <summary>
+        /// Entry point for batch translation.
+        /// Called by Batch_Core to execute the batch translation request through the translation pipeline.
+        /// </summary>
+        /// <param name="parameters">The translation request containing the units and translation options.</param>
+        /// <param name="cancellationToken">The token that cancels the translation.</param>
+        /// <returns>A task containing the translated unit group.</returns>
         public Task<UnitGroup> TranslateBatchAsync(EngineRequest parameters, CancellationToken cancellationToken)
         {
             var pipeline = new TranslationPipeline(
@@ -249,7 +285,7 @@ namespace NIMEngine.Translate
        
         public void Close()
         {
-            GetAggregationCore()?.Close();
+            GetBatchCore()?.Close();
             GetLink()?.Clear();
         }
     }

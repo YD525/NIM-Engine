@@ -11,7 +11,6 @@ using NIMEngine.Unit;
 
 namespace NIMEngine.Engine
 {
-    public delegate List<BaseUnit> CheckLinks(List<BaseUnit> TempUnits, BaseUnit Unit);
     public class P_BucketContainer
     {
         public HashSet<string> AddedKeys = new HashSet<string>();
