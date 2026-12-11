@@ -538,5 +538,19 @@ namespace NIMEngine.Unit
         {
             return new UnitGroup(BaseUnit.ToBaseUnit(Unit));
         }
+
+        public bool ReSetTranslatedByKey(string Key)
+        {
+            if (this.Units != null)
+                for (int i = 0; i < this.Units.Count; i++)
+                {
+                    if (this.Units[i].Key.Equals(Key))
+                    {
+                        this.Units[i].Translated = string.Empty;
+                        return true;
+                    }
+                }
+            return false;
+        }
     }
 }
