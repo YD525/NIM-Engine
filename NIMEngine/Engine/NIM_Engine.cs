@@ -124,7 +124,7 @@ namespace NIMEngine
 
             SetStep(Engine_Method.LoadReaders,Step);
             {
-                P_ModReader.Init(
+                ModReaderHub.Init(
                     PluginHub.Instance.Dispatch(0, Engine_Method.LoadReaders)
                 );
             }
