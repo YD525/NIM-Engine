@@ -221,14 +221,11 @@ namespace NIMEngine.Engine
         }
 
         public I_TranslatorProvider TranslatorRef;
-        public P_BucketContainer(I_TranslatorProvider TranslatorRef, List<I_BaseUnit> BaseUnits)
+        public P_BucketContainer(I_TranslatorProvider TranslatorRef, List<BaseUnit> BaseUnits)
         {
             this.TranslatorRef = TranslatorRef;
 
-            foreach (var GetUnit in BaseUnits)
-            {
-                this.TempUnits.Add(BaseUnit.ToBaseUnit(GetUnit));
-            }
+            this.TempUnits.AddRange(BaseUnits);
         }
 
         public void Build()

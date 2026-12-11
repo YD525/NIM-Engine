@@ -25,7 +25,7 @@ namespace NIMEngine.Engine.Core
                 Group.Key = Units.Count > 0 ? Units[0].Key : string.Empty;
             }
 
-            Group.Units = new List<I_BaseUnit>(Units);
+            Group.Units = new List<BaseUnit>(Units);
             Group.Bucket = Bucket;
 
             return Group;

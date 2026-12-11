@@ -415,7 +415,7 @@ namespace NIMEngine.Memory
                 return new List<string>();
             }
 
-            I_BaseUnit Head = (HeadSource.Units.Count > 0) ? HeadSource.Units[0] : null;
+            BaseUnit Head = (HeadSource.Units.Count > 0) ? HeadSource.Units[0] : null;
 
             if (Head == null)
                 return new List<string>();

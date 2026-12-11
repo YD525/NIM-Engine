@@ -11,9 +11,9 @@ namespace NIMEngine.Unit
     public class TranslatedGroup
     {
         public string Model = "";
-        public List<I_BaseUnit> Units;
+        public List<BaseUnit> Units;
        
-        public TranslatedGroup(string Model, List<I_BaseUnit> Units)
+        public TranslatedGroup(string Model, List<BaseUnit> Units)
         {
             this.Model = Model;
             this.Units = Units;
@@ -52,9 +52,9 @@ namespace NIMEngine.Unit
             this.Score = Score;
         }
 
-        public I_BaseUnit Clone(I_BaseUnit Unit)
+        public I_BaseUnit Clone()
         {
-            return new BaseUnit
+            return (I_BaseUnit)new BaseUnit
             {
                 FileUniqueKey = this.FileUniqueKey,
                 Score = this.Score,
@@ -78,7 +78,7 @@ namespace NIMEngine.Unit
         {
             if (EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback != null)
             {
-                var Mutation = EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback(TranslatorID,Clone(this),State);
+                var Mutation = EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback(TranslatorID,Clone(),State);
 
                 if (Mutation != null)
                 {

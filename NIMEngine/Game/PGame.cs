@@ -60,7 +60,7 @@ namespace NIMEngine.Game
             return null;
         }
 
-        public List<UnitChunk> ChunkBook(I_BaseUnit Unit)
+        public List<UnitChunk> ChunkBook(BaseUnit Unit)
         {
             List<UnitChunk> UnitChunks = new List<UnitChunk>();
             if (!IsInit)

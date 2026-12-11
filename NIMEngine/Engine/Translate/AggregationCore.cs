@@ -186,7 +186,7 @@ namespace NIMEngine.Translate
         /// <param name="Addition">The translated-count offset supplied by the consuming application.</param>
         /// <param name="CheckLinksEvent">The optional callback used to establish linked units.</param>
         /// <returns><c>true</c> when initialization succeeds; otherwise, <c>false</c>.</returns>
-        public bool Init(List<I_BaseUnit> BaseUnits, int Addition, CheckLinks CheckLinksEvent)
+        public bool Init(List<BaseUnit> BaseUnits, int Addition, CheckLinks CheckLinksEvent)
         {
             if (BaseUnits == null)
             {

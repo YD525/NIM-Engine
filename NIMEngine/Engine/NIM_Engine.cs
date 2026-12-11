@@ -15,7 +15,6 @@ using NIMEngine.Memory;
 using NIMEngine.Platform;
 using NIMEngine.Translate;
 using NIMEngine.Common;
-using System.Resources;
 using NIM_Plugin.Translate;
 
 namespace NIMEngine
@@ -225,6 +224,12 @@ namespace NIMEngine
             UniqueKeyItem NewKey = new UniqueKeyItem();
             FileUniqueKey = UniqueKeyHelper.AddItemByReturn(ref NewKey, FilePath);
             LastLoadFileName = NewKey.FileName;
+        }
+
+        public static void ClearLoadFile()
+        {
+            FileUniqueKey = 0;
+            LastLoadFileName = string.Empty;
         }
 
         public static int CalcTranslatedCount(int Addition,P_Language To)
