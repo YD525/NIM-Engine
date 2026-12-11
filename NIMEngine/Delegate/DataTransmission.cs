@@ -21,9 +21,9 @@ namespace NIMEngine.P_Delegate
         }
         public static void Recv(int Type, object Any)
         {
-            if (EngineEvents<I_BaseUnitA>.Instance.SetDataCall != null)
+            if (EngineEvents<I_BaseUnit>.Instance.SetDataCall != null)
             {
-                EngineEvents<I_BaseUnitA>.Instance.SetDataCall(Type, Any);
+                EngineEvents<I_BaseUnit>.Instance.SetDataCall(Type, Any);
             }
         }
     }

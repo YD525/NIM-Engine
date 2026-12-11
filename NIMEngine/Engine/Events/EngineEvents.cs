@@ -58,7 +58,7 @@ namespace NIMEngine.Events
 
         public Action<int, object> SetDataCall { get; set; }
 
-        public Func<string, I_BaseUnitA, UnitTranslationState, I_UnitEvent<T>> SetBaseUnitStateChangedCallback { get; set; }
+        public Func<string, I_BaseUnit, UnitTranslationState, I_UnitEvent<T>> SetBaseUnitStateChangedCallback { get; set; }
 
         public Action<string, string> SetBookTranslateCallback { get; set; }
     }

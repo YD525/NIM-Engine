@@ -138,7 +138,7 @@ namespace NIMEngine.Translate
             SetTo(P_Language.English.Name);
         }
 
-        public void Init(List<I_BaseUnitA> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
+        public void Init(List<I_BaseUnit> BaseUnits,int Addition,CheckLinks CheckLinksEvent)
         {
             List<BaseUnit> TempBaseUnits = new List<BaseUnit>();
 

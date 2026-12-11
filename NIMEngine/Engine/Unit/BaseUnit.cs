@@ -20,7 +20,7 @@ namespace NIMEngine.Unit
         }
     }
 
-    public class BaseUnit : I_BaseUnitA
+    public class BaseUnit : I_BaseUnit
     {
         public int FileUniqueKey { get; set; } = 0;
         public double Score { get; set; } = 100;
@@ -52,9 +52,9 @@ namespace NIMEngine.Unit
             this.Score = Score;
         }
 
-        public I_BaseUnitA Clone()
+        public I_BaseUnit Clone()
         {
-            return (I_BaseUnitA)new BaseUnit
+            return (I_BaseUnit)new BaseUnit
             {
                 FileUniqueKey = this.FileUniqueKey,
                 Score = this.Score,
@@ -74,11 +74,11 @@ namespace NIMEngine.Unit
             return string.Copy(this.RealOriginal);
         }
 
-        public I_UnitEvent<I_BaseUnitA> ApplyStateChange(string TranslatorID, UnitTranslationState State)
+        public I_UnitEvent<I_BaseUnit> ApplyStateChange(string TranslatorID, UnitTranslationState State)
         {
-            if (EngineEvents<I_BaseUnitA>.Instance.SetBaseUnitStateChangedCallback != null)
+            if (EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback != null)
             {
-                var Mutation = EngineEvents<I_BaseUnitA>.Instance.SetBaseUnitStateChangedCallback(TranslatorID,Clone(),State);
+                var Mutation = EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback(TranslatorID,Clone(),State);
 
                 if (Mutation != null)
                 {
@@ -102,14 +102,14 @@ namespace NIMEngine.Unit
                 }
                 else
                 {
-                    Mutation = new UnitEvent<I_BaseUnitA>();
+                    Mutation = new UnitEvent<I_BaseUnit>();
                     Mutation.Key = this.Key;
                 }
 
                 return Mutation;
             }
 
-            return new UnitEvent<I_BaseUnitA>();
+            return new UnitEvent<I_BaseUnit>();
         }
 
         public void ReSet()
@@ -124,7 +124,7 @@ namespace NIMEngine.Unit
             return TextTokenizer.BuildTokenSignature(From_Lang, this.Original, 0);
         }
 
-        public static BaseUnit ToBaseUnit(I_BaseUnitA Any)
+        public static BaseUnit ToBaseUnit(I_BaseUnit Any)
         {
             if (Any is BaseUnit)
             {
