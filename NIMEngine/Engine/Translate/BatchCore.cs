@@ -65,7 +65,7 @@ namespace NIMEngine.Translate
     /// <summary>
     /// Coordinates batch translation through task-based workers and cooperative lifecycle controls.
     /// </summary>
-    public class Batch_Core
+    public class Batch_Core //Wait, I feel like I should just remove Batch_Core...
     {
         public Translator TranslatorRef = null;
 

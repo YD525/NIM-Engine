@@ -87,6 +87,7 @@
     <Compile Include="Engine\NIM_Engine.cs" />
     <Compile Include="Engine\Sequence\UnitSequence.cs" />
     <Compile Include="Engine\Thread\PThread.cs" />
+    <Compile Include="Engine\Translate\TranslatorHub.cs" />
     <Compile Include="Engine\Unit\UnitGroup.cs" />
     <Compile Include="Engine\Unit\UnitGroupExtend.cs" />
     <Compile Include="Game\ModReaderHub.cs" />

@@ -154,8 +154,7 @@ namespace NIMEngine.Translate
             TranslationStore = new NullTranslationStore();
             TranslationScheduler = new SequentialTranslationScheduler();
 
-            SetFrom(P_Language.English.Name);
-            SetTo(P_Language.English.Name,0);
+            _From = _To = P_Language.English;
 
             List<BaseUnit> TempBaseUnits = new List<BaseUnit>();
 
