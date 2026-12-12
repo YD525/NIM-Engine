@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Text;
 using System.Text.RegularExpressions;
+using NIM_Plugin.Link;
+using NIM_Plugin.Translate;
 using NIMEngine.Memory;
 using NIMEngine.Translate;
 
@@ -8,13 +10,11 @@ namespace NIMEngine.Engine
 {
     public class TranslationPreprocessorExtend
     {
-        public static void UnifiedSymbols(Translator Translator, string GetKey, string TransData)
+        public static void UnifiedSymbols(I_LinkProvider<string, I_P_String> Link, string GetKey, string TransData)
         {
             string NewStr = TransData;
 
             new TranslationPreprocessor().NormalizePunctuation(ref NewStr);
-
-            var Link = Translator.GetLink();
 
             if (Regex.Replace(NewStr, @"\s+", "").Length > 0)
             {

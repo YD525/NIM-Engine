@@ -17,17 +17,20 @@ using NIM_Plugin.Engine.Unit;
 using NIMEngine.ADO;
 using NIMEngine.Engine.Core;
 using NIMEngine.Game;
+using NIM_Plugin.Link;
+using NIM_Plugin.Translate;
 
 /// <summary>
 /// Describes one domain translation request without exposing provider transport or persistence types.
 /// </summary>
 public class EngineRequest
 {
-    public Translator TranslatorRef;
-
     public bool CanSleep; //A thread can be suspended for a certain period of time.
 
     public string CustomAIParam;
+
+    public string ID = "";
+    public I_LinkProvider<string, I_P_String> Link = null;
 
     public TranslationPreprocessor Preprocessor = null;//Allows passing custom preprocessors.
     public P_Game GameType = P_Game.Null;//Specify the game type; currently, this feature is only for identification.
@@ -37,19 +40,20 @@ public class EngineRequest
     public P_Language From; //From
     public P_Language To;//To
 
-    public EngineRequest(Translator TranslatorRef, string CustomAIParam, UnitGroup Data, bool CanSleep, P_Language From, P_Language To, TranslationPreprocessor SetPreprocessor = null, P_Game GameType = P_Game.Null)
+    public EngineRequest(string ID, TranslationPreprocessor SetPreprocessor, I_LinkProvider<string, I_P_String> Link, string CustomAIParam, UnitGroup Data, bool CanSleep, P_Language From, P_Language To,  P_Game GameType = P_Game.Null)
     {
-        this.TranslatorRef = TranslatorRef;
-
-        this.CanSleep = CanSleep;
-
+        this.ID = ID;
         this.Preprocessor = SetPreprocessor;
+        this.Link = Link;
+
         this.GameType = GameType;
 
         this.Data = Data;
 
         this.From = From;
         this.To = To;
+
+        this.CanSleep = CanSleep;
 
         if (CustomAIParam != null)
         {
@@ -71,7 +75,7 @@ public class Engine_Core
     private readonly Dictionary<string, int> _FailureCounts = new Dictionary<string, int>();
     private readonly Dictionary<string, bool> _DisabledPlatforms = new Dictionary<string, bool>();
 
-    internal UnitGroup Translate(EngineRequest Params, CancellationToken CancelToken, ref List<string> Models)
+    internal UnitGroup Translate(EngineRequest Params,CancellationToken CancelToken, ref List<string> Models)
     {
         if (Params.From == Params.To)
         {
@@ -152,8 +156,8 @@ public class Engine_Core
             foreach (var GetGroup in UnitGroups)
             {
                 string UseModel = "";
-                var Result = this.CallOnce(CancelToken, Params.TranslatorRef,
-                   Params.Preprocessor, GetGroup, Params.From, Params.To, Params.CustomAIParam, Params.CanSleep, false, false, ref UseModel);
+                var Result = this.CallOnce(CancelToken, Params.ID,Params.Preprocessor,Params.Link,
+                    GetGroup, Params.From, Params.To, Params.CustomAIParam, Params.CanSleep, false, false, ref UseModel);
 
                 TranslatedGroups.Add(new TranslatedGroup(UseModel, Result.Units));
             }
@@ -224,8 +228,8 @@ public class Engine_Core
             string UseModel = "";
             Models = new List<string>();
 
-            var Result = this.CallOnce(CancelToken, Params.TranslatorRef,
-                Params.Preprocessor, SetUnitGroup, Params.From, Params.To, Params.CustomAIParam, Params.CanSleep, true, true, ref UseModel);
+            var Result = this.CallOnce(CancelToken, Params.ID,Params.Preprocessor, Params.Link,
+                SetUnitGroup, Params.From, Params.To, Params.CustomAIParam, Params.CanSleep, true, true, ref UseModel);
 
             Models.Add(UseModel);
 
@@ -427,21 +431,21 @@ public class Engine_Core
         return Units;
     }
 
-    public UnitGroup CallOnce(CancellationToken CancelToken, Translator TranslatorRef, TranslationPreprocessor Preprocessor, UnitGroup Item,
+    public UnitGroup CallOnce(CancellationToken CancelToken,string ID,TranslationPreprocessor Preprocessor, I_LinkProvider<string, I_P_String> Link, UnitGroup Item,
         P_Language From, P_Language To, string AIParam, bool CanSleep, bool UseAIMemory, bool CanUpdate, ref string UseModel)
     {
-        if (!Item.ApplyStateChange(TranslatorRef.ID, UnitTranslationState.Preparing).CanDo(-1))
+        if (!Item.ApplyStateChange(ID, UnitTranslationState.Preparing).CanDo(-1))
         {
             return Item;
         }
 
         Item.StartPreProcess(Preprocessor, From, To, out Dictionary<string, UnitSequence> Sequences);
 
-        CheckCanSkip(TranslatorRef.ID, Sequences, ref Item);
+        CheckCanSkip(ID, Sequences, ref Item);
 
         Item.CenterPreProcess(From, To, ref Sequences);
 
-        CheckCanSkip(TranslatorRef.ID, Sequences, ref Item);
+        CheckCanSkip(ID, Sequences, ref Item);
 
         EngineNode CurrentEngine = null;
         int IdleSpins = 0;
@@ -460,12 +464,12 @@ public class Engine_Core
 
                 string GetTrans = "";
 
-                if (!Item.ApplyStateChange(TranslatorRef.ID, UnitTranslationState.Translating).CanDo(-1))
+                if (!Item.ApplyStateChange(ID, UnitTranslationState.Translating).CanDo(-1))
                 {
                     return Item;
                 }
 
-                GetTrans = CurrentEngine.Call(TranslatorRef.ID, CancelToken, TranslatorRef, ref Item, ref Sequences, From, To,
+                GetTrans = CurrentEngine.Call(ID, CancelToken, Preprocessor, ref Item, ref Sequences, From, To,
                 true, NIMEngine.NIM_Engine.Config.ContextLimit, AIParam, ref UseModel);
 
                 CancelToken.ThrowIfCancellationRequested();
@@ -534,15 +538,15 @@ public class Engine_Core
 
                 if (UseAIMemory)
                 {
-                    Item.UpdateAIMemory(TranslatorRef, Sequences);
+                    Item.UpdateAIMemory(From,To,Sequences);
                 }
 
                 if (CanUpdate)
                 {
-                    Item.UpdateCloudData(TranslatorRef, Sequences, new List<string>() { UseModel });
+                    Item.UpdateCloudData(To,Link,Sequences, new List<string>() { UseModel });
                 }
 
-                if (!Item.ApplyStateChange(TranslatorRef.ID, UnitTranslationState.Completed).CanDo(-1))
+                if (!Item.ApplyStateChange(ID, UnitTranslationState.Completed).CanDo(-1))
                 {
                     return Item;
                 }
@@ -617,7 +621,7 @@ public class Engine_Core
             return !LockTaken;
         }
 
-        public string Call(string TranslatorID, CancellationToken CancelToken, Translator TranslatorRef, ref UnitGroup Source, ref Dictionary<string, UnitSequence> Sequences,
+        public string Call(string TranslatorID, CancellationToken CancelToken,TranslationPreprocessor Preprocessor, ref UnitGroup Source, ref Dictionary<string, UnitSequence> Sequences,
            P_Language From, P_Language To, bool UseAIMemory, int AIMemoryQueryLimit, string AIParam, ref string UseModel)
         {
             bool ForceReplace = true;
@@ -694,7 +698,7 @@ public class Engine_Core
 
                             GetData = TranslateStr.Trim();
 
-                            Passed = TranslatorRef.Preprocessor.SecondaryQualityInspection(GetData, CustomWords);
+                            Passed = Preprocessor.SecondaryQualityInspection(GetData, CustomWords);
 
                             if (!Passed && MaxTry > 0)
                             {
@@ -759,7 +763,7 @@ public class Engine_Core
 
                             GetData = TranslateStr.Trim();
 
-                            Passed = TranslatorRef.Preprocessor.SecondaryQualityInspection(GetData, CustomWords);
+                            Passed = Preprocessor.SecondaryQualityInspection(GetData, CustomWords);
 
                             if (!Passed && MaxTry > 0)
                             {
@@ -817,7 +821,7 @@ public class Engine_Core
 
                             GetData = TranslateStr.Trim();
 
-                            Passed = TranslatorRef.Preprocessor.SecondaryQualityInspection(GetData, CustomWords);
+                            Passed = Preprocessor.SecondaryQualityInspection(GetData, CustomWords);
 
                             if (!Passed && MaxTry > 0)
                             {
@@ -872,7 +876,7 @@ public class Engine_Core
 
                             GetData = TranslateStr.Trim();
 
-                            Passed = TranslatorRef.Preprocessor.SecondaryQualityInspection(GetData, CustomWords);
+                            Passed = Preprocessor.SecondaryQualityInspection(GetData, CustomWords);
 
                             if (!Passed && MaxTry > 0)
                             {

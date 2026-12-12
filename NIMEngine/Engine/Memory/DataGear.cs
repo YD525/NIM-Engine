@@ -50,6 +50,18 @@ namespace NIMEngine.Memory
                 return Hash;
             }
         }
+
+        public static P_String ToPString(I_P_String Str)
+        {
+            if (Str is P_String)
+            {
+                return (P_String)Str;
+            }
+            else
+            {
+                return new P_String(Str.String,Str.Type,Str.RangeID);
+            }
+        }
     }
     public class P_Dict<TKey, TValue> : I_LinkProvider<TKey, TValue>
     {

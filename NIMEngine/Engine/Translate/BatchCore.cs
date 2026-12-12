@@ -67,7 +67,7 @@ namespace NIMEngine.Translate
     /// </summary>
     public class Batch_Core 
     {
-        public Translator TranslatorRef = null;
+        public I_TranslatorProvider TranslatorRef = null;
 
         private static readonly TimeSpan DefaultCancellationTimeout = TimeSpan.FromSeconds(5);
         private readonly object _runLock = new object();
@@ -97,7 +97,7 @@ namespace NIMEngine.Translate
         /// <param name="SetTranslator">The translator that executes each bucket.</param>
         /// <param name="ClearCache">Whether to clear the translator link cache before initialization.</param>
         /// <exception cref="ArgumentNullException"><paramref name="SetTranslator"/> is <c>null</c>.</exception>
-        public Batch_Core(Translator SetTranslator, bool ClearCache = false)
+        public Batch_Core(I_TranslatorProvider SetTranslator, bool ClearCache = false)
         {
             TranslatorRef = SetTranslator ?? throw new ArgumentNullException(nameof(SetTranslator));
 
@@ -267,7 +267,8 @@ namespace NIMEngine.Translate
 
                 BaseTranslatedCount = NIM_Engine.CalcTranslatedCount(0,LanguageHub.GetLang(TranslatorRef.GetTo()));
                 int generation = ++_runGeneration;
-                P_BucketContainer runContainer = TranslatorRef.Container;
+                P_BucketContainer runContainer = ((Translator)TranslatorRef).Container;
+
                 CancellationTokenSource runCancellation = _cancelSource;
                 AsyncPauseGate runPauseGate = _pauseGate;
                 _runTask = Task.Run(
@@ -440,7 +441,9 @@ namespace NIMEngine.Translate
                     return;
                 }
                 cancellationToken.ThrowIfCancellationRequested();
-                TranslatorRef.EngineCore.ResetEngineHealth();
+
+                ((Translator)TranslatorRef).EngineCore.ResetEngineHealth();
+
                 await ProcessStageAsync(
                     runContainer.Units,
                     false,
@@ -563,8 +566,8 @@ namespace NIMEngine.Translate
                     return;
                 }
 
-                var translated = await TranslatorRef.TranslateBatchAsync(
-                    new EngineRequestProvider(new EngineRequest(this.TranslatorRef, this.TranslatorRef.CustomAIParam,group, true,LanguageHub.GetLang(this.TranslatorRef.GetFrom()),LanguageHub.GetLang(this.TranslatorRef.GetTo()))),
+                var translated = await ((Translator)TranslatorRef).TranslateBatchAsync(
+                    new EngineRequestProvider(new EngineRequest(this.TranslatorRef.ID, ((Translator)TranslatorRef).Preprocessor, TranslatorRef.GetLink(),this.TranslatorRef.CustomAIParam,group, true,LanguageHub.GetLang(this.TranslatorRef.GetFrom()),LanguageHub.GetLang(this.TranslatorRef.GetTo()))),
                     cancellationToken).ConfigureAwait(false);
                 await pauseGate.WaitAsync(cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();

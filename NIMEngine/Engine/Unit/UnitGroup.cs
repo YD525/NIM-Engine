@@ -505,14 +505,14 @@ namespace NIMEngine.Unit
             return ConfirmPasser.AnalysisContent(Content);
         }
 
-        public I_GroupEvents ApplyStateChange(string TranslatorID, UnitTranslationState State)
+        public I_GroupEvents ApplyStateChange(string ID, UnitTranslationState State)
         {
             GroupEvents GenContent = new GroupEvents();
 
             if (EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback != null)
                 for (int i = 0; i < this.Units.Count; i++)
                 {
-                    I_UnitEvent<I_BaseUnit> Data = this.Units[i].ApplyStateChange(TranslatorID, State);
+                    I_UnitEvent<I_BaseUnit> Data = this.Units[i].ApplyStateChange(ID, State);
                     if (Data != null)
                     {
                         GenContent.AddSign(Data.Key, Data.ControlSignal);
