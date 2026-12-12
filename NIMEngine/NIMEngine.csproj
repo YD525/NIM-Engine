@@ -139,7 +139,6 @@
     <Compile Include="Engine\Translate\Translator.cs" />
     <Compile Include="Engine\Translate\TranslationContracts.cs" />
     <Compile Include="Engine\Translate\TranslationPipeline.cs" />
-    <Compile Include="Engine\Translate\TranslatorExtend.cs" />
     <Compile Include="Engine\ADO\UniqueKeyHelper.cs" />
   </ItemGroup>
   <ItemGroup>

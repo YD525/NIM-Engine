@@ -10,6 +10,9 @@ using System.Threading.Tasks;
 using NIM_Plugin.Data;
 using NIM_Plugin.Engine.Unit;
 using NIM_Plugin.Translate;
+using NIMEngine.ADO;
+using NIMEngine.Language;
+using NIMEngine.Memory;
 using NIMEngine.Translate;
 using NIMEngine.Unit;
 
@@ -39,7 +42,14 @@ namespace NIMEngine.Engine.Translate
         UnifiedSymbols,
         Close
     }
-
+    public class DBQueryItem
+    {
+        public string Key = "";
+        public string TransText = "";
+        public bool FromCloud = false;
+        public bool FromDictionary = false;
+        public int State = 0;
+    }
     public class TranslatorHub
     {
         public static I_TranslatorProvider CurrentTranslator = null;
@@ -304,5 +314,189 @@ namespace NIMEngine.Engine.Translate
             Notify(Command, CallSuccess);
             return new TranslatorCommandResult(Command, CallSuccess, Values);
         }
+        public static void SetLink(string Key, P_String Value)
+        {
+            var Translator = CurrentTranslator;
+            if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
+
+            var Link = Translator.GetLink();
+            Link[Key] = Value;
+        }
+        public static P_String GetLink(string Key, P_String Value)
+        {
+            var Translator = CurrentTranslator;
+            if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
+
+            var Link = Translator.GetLink();
+
+            var Result = Link[Key];
+
+            if (Result != null)
+            {
+                return P_String.ToPString(Result);
+            }
+            else
+            {
+                return null;
+            }
+        }
+        public static string GetOrAddLink(string Key)
+        {
+            var Translator = CurrentTranslator;
+            if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
+
+            var Link = Translator.GetLink();
+            var GetResult = Link[Key];
+            if (GetResult != null)
+            {
+                return GetResult.String;
+            }
+            else
+            {
+                Link.Add(Key, new P_String(string.Empty, 0));
+            }
+            return string.Empty;
+        }
+        public static void ClearLink()
+        {
+            var Translator = CurrentTranslator;
+            if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
+
+            Translator.ClearLink();
+        }
+        public static bool DB_SyncLink(string Key, string Original, P_String Translated)
+        {
+            var Translator = CurrentTranslator;
+            if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
+
+            var To_Lang = LanguageHub.GetLang(Translator.GetTo());
+
+            int FileUniqueKey = NIM_Engine.GetFileUniqueKey();
+
+            var Link = Translator.GetLink();
+
+            if (Translated.String.Trim().Length > 0)
+            {
+                Link[Key] = Translated;
+            }
+            else
+            {
+                Link[Key] = Translated;
+
+                CloudDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
+                LocalDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
+
+                return true;
+            }
+
+            var GetState = LocalDBCache.UpdateLocalTransItem(FileUniqueKey, Key, To_Lang, Original, Translated.String, 0);
+
+            return GetState;
+        }     
+        public static DBQueryItem DB_QueryData(string Key, string Type, string Source, bool CanQueryAdvancedDictionary)
+        {
+            var Translator = CurrentTranslator;
+            if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
+
+            var From_Lang = LanguageHub.GetLang(Translator.GetFrom());
+            var To_Lang = LanguageHub.GetLang(Translator.GetTo());
+
+            int FileUniqueKey = NIM_Engine.GetFileUniqueKey();
+
+            DBQueryItem NDBQueryItem = new DBQueryItem();
+
+            string TransText = "";
+
+            var Link = Translator.GetLink();
+
+            if (Link.ContainsKey(Key))
+            {
+                string GetRamSource = Link[Key].String;
+
+                if (GetRamSource.Trim().Length == 0)
+                {
+                    TransText = LocalDBCache.GetCacheText(FileUniqueKey, Key, To_Lang);
+
+                    if (TransText.Trim().Length > 0)
+                    {
+                        NDBQueryItem.FromCloud = false;
+                    }
+                    else
+                    {
+                        TransText = CloudDBCache.FindCache(FileUniqueKey, Key, To_Lang);
+
+                        if (TransText.Trim().Length > 0)
+                        {
+                            NDBQueryItem.FromCloud = true;
+                        }
+                    }
+
+                    if (TransText?.Length == 0 && CanQueryAdvancedDictionary)
+                    {
+                        var Query = AdvancedDictionary.ExactMatch(From_Lang, To_Lang, Type, Source);
+                        if (Query != null)
+                        {
+                            if (Query?.Result.Length > 0)
+                            {
+                                TransText = Query.Result;
+                                NDBQueryItem.FromDictionary = true;
+                            }
+                        }
+                    }
+
+                    NDBQueryItem.State = 1;
+                }
+                else
+                {
+                    var GetStr = CloudDBCache.FindCache(FileUniqueKey, Key, To_Lang);
+                    TransText = GetRamSource;
+
+                    if (GetStr.Equals(GetRamSource))
+                    {
+                        NDBQueryItem.FromCloud = true;
+                    }
+                    else
+                    {
+                        NDBQueryItem.FromCloud = false;
+                    }
+
+                    NDBQueryItem.State = 0;
+                }
+
+
+                NDBQueryItem.Key = Key;
+                NDBQueryItem.TransText = TransText;
+                return NDBQueryItem;
+            }
+
+            return null;
+        }
+        public static bool DB_SetCloudData(int FileUniqueKey, string Key, string SourceText, string TransText, List<string> Models)
+        {
+            var Translator = CurrentTranslator;
+            if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
+
+            var To_Lang = LanguageHub.GetLang(Translator.GetTo());
+
+            if (TransText.Trim().Length <= 0)
+            {
+                var Link = Translator.GetLink();
+
+                Link.Remove(Key);
+
+                CloudDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
+                LocalDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
+
+                return true;
+            }
+
+            var GetState = CloudDBCache.AddCache(FileUniqueKey, Key, To_Lang, SourceText, TransText, CloudDBCache.ModelsToLine(Models));
+
+            NIM_Engine.CalcTranslatedCount(0, LanguageHub.GetLang(Translator.GetTo()));
+
+            return GetState;
+        }
+
+
     }
 }

@@ -1,6 +1,10 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 using NIM_Plugin.Engine.Unit;
+using NIM_Plugin.Link;
+using NIM_Plugin.Translate;
+using NIMEngine.ADO;
 using NIMEngine.Language;
 using NIMEngine.Memory;
 using NIMEngine.Sequence;
@@ -14,25 +18,39 @@ namespace NIMEngine.Unit
         /// Associating all objects with TranslatedLink is used to bridge the gap with the target program.
         /// </summary>
         /// <param name=""></param>
-        public static void UpdateLink(this UnitGroup Item,Translator TranslatorRef)
+        public static void UpdateLink(this UnitGroup Item, I_LinkProvider<string, I_P_String> Link)
         {
             for (int i = 0; i < Item.Units.Count; i++)
             {
                 BaseUnit GetUnit = Item.Units[i];
 
-                var Link = TranslatorRef.GetLink();
-
                 Link[GetUnit.Key] = new P_String(GetUnit.Translated, 0);
             }
         }
 
+        private static bool SetCloudData(P_Language To, I_LinkProvider<string, I_P_String> Link, int FileUniqueKey, string Key, string SourceText, string TransText, List<string> Models)
+        {
+            if (TransText.Trim().Length <= 0)
+            {
+                Link.Remove(Key);
+
+                CloudDBCache.DeleteCache(FileUniqueKey, Key, To);
+                LocalDBCache.DeleteCache(FileUniqueKey, Key, To);
+
+                return true;
+            }
+
+            var GetState = CloudDBCache.AddCache(FileUniqueKey, Key, To, SourceText, TransText, CloudDBCache.ModelsToLine(Models));
+
+            return GetState;
+        }
         /// <summary>
         /// Update all objects to the cloud translation list in the local database.
         /// </summary>
         /// <param name="Item"></param>
         /// <param name="TranslatorRef"></param>
         /// <param name="UnitGroups"></param>
-        public static void UpdateCloudData(this UnitGroup Item,Translator TranslatorRef,Dictionary<string, UnitSequence> Sequences,List<string>Models)
+        public static void UpdateCloudData(this UnitGroup Item, P_Language To, I_LinkProvider<string, I_P_String> Link, Dictionary<string, UnitSequence> Sequences,List<string>Models)
         {
             for (int i = 0; i < Item.Units.Count; i++)
             {
@@ -45,7 +63,7 @@ namespace NIMEngine.Unit
                     {
                         string Source = GetUnit.GetRealOriginal();
 
-                        TranslatorRef.SetCloudData(GetUnit.FileUniqueKey, GetUnit.Key, Source, GetUnit.Translated, Models);
+                        SetCloudData(To,Link,GetUnit.FileUniqueKey, GetUnit.Key, Source, GetUnit.Translated, Models);
                     }
                 }
                 catch
@@ -56,10 +74,10 @@ namespace NIMEngine.Unit
             }
         }
 
-        public static void UpdateAIMemory(this UnitGroup Item, Translator TranslatorRef, Dictionary<string, UnitSequence> Sequences)
+        public static void UpdateAIMemory(this UnitGroup Item,P_Language From,P_Language To,Dictionary<string, UnitSequence> Sequences)
         {
-            var From_Lang = LanguageHub.GetLang(TranslatorRef.GetFrom());
-            var To_Lang = LanguageHub.GetLang(TranslatorRef.GetTo());
+            var From_Lang = From;
+            var To_Lang = To;
 
             Item.IsMemoryCreated = true;
 

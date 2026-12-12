@@ -18,8 +18,8 @@ using NIMEngine.Unit;
 
 namespace NIMEngine.Translate
 {
-   
-    public class Translator : I_TranslatorProvider
+
+    internal class Translator : I_TranslatorProvider
     {
         #region InFo
         public string Name { get; } = "Aggregated Translator";
@@ -319,7 +319,7 @@ namespace NIMEngine.Translate
                     {
                         if (SetValue.Length > 0)
                         {
-                            TranslationPreprocessor.UnifiedSymbols(this, Key, SetValue);
+                            TranslationPreprocessor.UnifiedSymbols(this.GetLink(), Key, SetValue);
                         }
                     }
                     catch { }

@@ -35,7 +35,7 @@ namespace NIMEngine.Memory
             }
         }
 
-        public bool OptimizeToken(Translator Translator)
+        public bool OptimizeToken()
         {
             var State = false;
             int A = 24; int b = 3; int c1 = 5, c2 = 2, c3 = 5;

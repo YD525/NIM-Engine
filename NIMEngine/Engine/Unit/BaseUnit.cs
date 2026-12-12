@@ -117,11 +117,9 @@ namespace NIMEngine.Unit
             this.Original = this.RealOriginal;
         }
 
-        public HashSet<string> ExtractTokens(Translator TranslatorRef)
+        public HashSet<string> ExtractTokens(P_Language From)
         {
-            var From_Lang = LanguageHub.GetLang(TranslatorRef.GetFrom());
-
-            return TextTokenizer.BuildTokenSignature(From_Lang, this.Original, 0);
+            return TextTokenizer.BuildTokenSignature(From, this.Original, 0);
         }
 
         public static BaseUnit ToBaseUnit(I_BaseUnit Any)
