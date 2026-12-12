@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace NIMEngine.Platform
 {
-    public class ProxyCenter
+    public class ProxyHub
     {
         public static WebProxy CurrentProxy = null;
 
