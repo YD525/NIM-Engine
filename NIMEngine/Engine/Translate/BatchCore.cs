@@ -157,7 +157,10 @@ namespace NIMEngine.Translate
             else
             if (ControlCode == P_ControlCode.Cancel)
             {
-                return true;
+                if (_state == TranslationRunState.Running)
+                {
+                    return true;
+                }  
             }
 
             return false;

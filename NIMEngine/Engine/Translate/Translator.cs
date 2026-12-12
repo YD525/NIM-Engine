@@ -41,7 +41,6 @@ namespace NIMEngine.Translate
         #endregion
 
         #region Lang Get Set
-
         private P_Language _From { get; set; } = new P_Language();
         public string GetFrom()
         {
@@ -210,6 +209,12 @@ namespace NIMEngine.Translate
         #endregion
 
         #region Translate API 
+
+        public void GetCount(out int TranslatedCount, out int TotalCount)
+        {
+            TranslatedCount = BatchCore?.TranslatedCount ?? 0;
+            TotalCount = Units?.Count ?? 0;
+        }
 
         /// <summary>
         /// Translates the provided units asynchronously.
