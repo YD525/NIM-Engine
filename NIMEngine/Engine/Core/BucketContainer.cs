@@ -277,7 +277,7 @@ namespace NIMEngine.Engine
             this.TempUnits.AddRange(BaseUnits);
         }
 
-        public void Build()
+        public List<string> Build()
         {
             ChooseLinks();//0~20
             ChooseHeads();//20~50
@@ -289,6 +289,8 @@ namespace NIMEngine.Engine
             UnitBuckets.Clear();
             BookBuckets.Clear();
             TempUnits.Clear();
+
+            return Heads.Keys.ToList();
         }
 
         public bool CheckKey(string Key)

@@ -537,5 +537,18 @@ namespace NIMEngine.Engine.Translate
             Link = null;
             return false;
         }
+
+        public static bool TryGetBucketHeads(out List<string> Keys)
+        {
+            if (CurrentTranslator is Translator)
+            {
+                var Translator = (Translator)CurrentTranslator;
+                Keys = Translator.GetHeads();
+                return true;
+            }
+
+            Keys = null;
+            return false;
+        }
     }
 }

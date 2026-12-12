@@ -177,6 +177,7 @@ namespace NIMEngine.Translate
 
             Units = TempBaseUnits;
         }
+        public List<string> HeadKeys { get; private set; } = new List<string>();
         public async Task PrepareAsync(ResolveModLinksEvent GetLinkCall)
         {
             if (Container == null)
@@ -197,10 +198,7 @@ namespace NIMEngine.Translate
 
                 BatchCore.Init();
 
-                await Task.Run(() =>
-                {
-                    Container.Build();
-                });
+                HeadKeys = await Task.Run(() => Container.Build());
 
                 BatchCore.SetStage(TranslationStage.BucketsCreated);
             }
@@ -343,6 +341,11 @@ namespace NIMEngine.Translate
         #endregion
 
         #region SelfFunc
+
+        public List<string> GetHeads()
+        {
+            return HeadKeys;
+        }
 
         /// <summary>
         /// Entry point for batch translation.
