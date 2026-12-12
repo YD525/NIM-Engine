@@ -42,7 +42,7 @@ namespace NIMEngine
             SetStep(Engine_Method.LoadPlugins, Step);
             {          
                 NIM_Engine.LoadConfig();
-                ProxyCenter.SetProxy();
+                ProxyHub.SetProxy();
             }
             {
                 NIMPlugin.Init(StartupPath, NIM_Engine.Config.Plugins);
