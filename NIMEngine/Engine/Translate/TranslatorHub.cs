@@ -3,8 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Net.Sockets;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -50,7 +48,7 @@ namespace NIMEngine.Engine.Translate
         Start,
         Pause,
         Resume,
-        Cancel,
+        CancelAsync,
         Completed,
         Batch_DequeueTranslated,
         ClearLink,
@@ -245,7 +243,7 @@ namespace NIMEngine.Engine.Translate
                 case TranslatorCommand.Start: return P_ControlCode.Start;
                 case TranslatorCommand.Pause: return P_ControlCode.Pause;
                 case TranslatorCommand.Resume: return P_ControlCode.Resume;
-                case TranslatorCommand.Cancel: return P_ControlCode.Cancel;
+                case TranslatorCommand.CancelAsync: return P_ControlCode.Cancel;
                 default: throw new ArgumentException($"Invalid SubCommand: {SubCommand}");
             }
         }
@@ -343,6 +341,11 @@ namespace NIMEngine.Engine.Translate
                     case TranslatorCommand.Batch_Control:
                         Values.Add(Translator.Batch_Control(ToControlCode(SubCommand)));
                         break;
+                    case TranslatorCommand.CancelAsync:
+                        {
+                            RunInBackground(Command, () => Translator.CancelAsync());
+                            return new TranslatorCommandResult(Command, true);
+                        }
                     case TranslatorCommand.Batch_DequeueTranslated:
                         {
                             BaseUnit GetUnit = (BaseUnit)Translator.Batch_DequeueTranslated(out bool IsEnd);

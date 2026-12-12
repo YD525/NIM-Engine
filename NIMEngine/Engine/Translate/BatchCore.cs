@@ -123,11 +123,6 @@ namespace NIMEngine.Translate
             {
                 Resume();
             }
-            else
-            if (ControlCode == P_ControlCode.Cancel)
-            {
-                TaskCancellation.ObserveFailure(CancelAsync());
-            }
         }
         public bool CheckControl(P_ControlCode ControlCode)
         {
