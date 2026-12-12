@@ -492,8 +492,6 @@ namespace NIMEngine.Engine.Translate
 
             var GetState = CloudDBCache.AddCache(FileUniqueKey, Key, To_Lang, SourceText, TransText, CloudDBCache.ModelsToLine(Models));
 
-            NIM_Engine.CalcTranslatedCount(0, LanguageHub.GetLang(Translator.GetTo()));
-
             return GetState;
         }
 
