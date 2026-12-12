@@ -509,7 +509,7 @@ namespace NIMEngine.Unit
         {
             GroupEvents GenContent = new GroupEvents();
 
-            if (EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback != null)
+            if (EngineEvents<BaseUnit>.GetInstance().SetBaseUnitStateChangedCallback != null)
                 for (int i = 0; i < this.Units.Count; i++)
                 {
                     I_UnitEvent<I_BaseUnit> Data = this.Units[i].ApplyStateChange(ID, State);

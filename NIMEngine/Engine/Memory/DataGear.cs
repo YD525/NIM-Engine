@@ -261,5 +261,16 @@ namespace NIMEngine.Memory
             CacheRefCount = NewCacheRefCount;
             DeadCount = 0;
         }
+
+        public TKey GetFirstKey()
+        {
+            lock (GlobalLock)
+            {
+                foreach (var Key in DictData.Keys)
+                    return Key;
+
+                return default;
+            }
+        }
     }
 }

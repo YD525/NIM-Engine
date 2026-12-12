@@ -54,12 +54,17 @@ namespace NIMEngine.Events
     }
     public class EngineEvents<T> : I_EngineEventProvider<T>
     {
-        public static I_EngineEventProvider<T> Instance { get; } = new EngineEvents<T>();
+        private static I_EngineEventProvider<T> Instance { get; } = new EngineEvents<T>();
 
         public Action<int, object> SetDataCall { get; set; }
 
-        public Func<string, I_BaseUnit, UnitTranslationState, I_UnitEvent<T>> SetBaseUnitStateChangedCallback { get; set; }
+        public Func<string, object, string, object> SetBaseUnitStateChangedCallback { get; set; }
 
         public Action<string, string> SetBookTranslateCallback { get; set; }
+
+        public static EngineEvents<T> GetInstance()
+        {
+            return (EngineEvents<T>)Instance;
+        }
     }
 }
