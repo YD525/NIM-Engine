@@ -281,7 +281,7 @@ namespace NIMEngine.Engine
         {
             ChooseLinks();//0~20
             ChooseHeads();//20~50
-            BuildBuckets();//50~100
+            BuildBuckets();//50~99
 
             Units = UnitBuckets.Select((Bucket, Index) => P_Bucket_Core.ConvertToUnitGroup(Bucket, Index, Bucket.Type == 1)).ToList();
             Books = BookBuckets.Select((Bucket, Index) => P_Bucket_Core.ConvertToUnitGroup(Bucket, Index, false)).ToList();
@@ -289,6 +289,8 @@ namespace NIMEngine.Engine
             UnitBuckets.Clear();
             BookBuckets.Clear();
             TempUnits.Clear();
+
+            MarkHeadsPercent = 100;//100
 
             return Heads.Keys.ToList();
         }
@@ -552,7 +554,7 @@ namespace NIMEngine.Engine
             int TotalToProcess = Heads.Count + TempUnits.Count;
             if (TotalToProcess == 0)
             {
-                MarkHeadsPercent = 100;
+                MarkHeadsPercent = 99;
                 return;
             }
 
@@ -569,7 +571,7 @@ namespace NIMEngine.Engine
                 ProcessedCount++;
                 if (ProcessedCount % UpdateInterval == 0)
                 {
-                    MarkHeadsPercent = 50 + Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 50.0 / TotalToProcess, 2);
+                    MarkHeadsPercent = 50 + Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 49.0 / TotalToProcess, 2);
                 }
             }
 
@@ -577,7 +579,7 @@ namespace NIMEngine.Engine
             {
                 RemoveEmptyBuckets();
                 MergeBuckets();
-                MarkHeadsPercent = 100;
+                MarkHeadsPercent = 99;
                 return;
             }
 
@@ -588,7 +590,7 @@ namespace NIMEngine.Engine
                 if (TempUnits.Count > 0)
                 {
                     var Sample = TempUnits[0].Original;
-                    GetLang = P_Language.Detect(Sample,LanguageDetectMode.Line);
+                    GetLang = P_Language.Detect(Sample, LanguageDetectMode.Line);
                 }
             }
 
@@ -609,7 +611,7 @@ namespace NIMEngine.Engine
 
                     ProcessedCount++;
                     if (ProcessedCount % UpdateInterval == 0)
-                        MarkHeadsPercent = 50 + Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 50.0 / TotalToProcess, 2);
+                        MarkHeadsPercent = 50 + Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 49.0 / TotalToProcess, 2);
                     continue;
                 }
 
@@ -675,14 +677,14 @@ namespace NIMEngine.Engine
                 ProcessedCount++;
                 if (ProcessedCount % UpdateInterval == 0)
                 {
-                    MarkHeadsPercent = 50 + Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 50.0 / TotalToProcess, 2);
+                    MarkHeadsPercent = 50 + Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 49.0 / TotalToProcess, 2);
                 }
             }
 
             RemoveEmptyBuckets();
             MergeBuckets();
 
-            MarkHeadsPercent = 100;
+            MarkHeadsPercent = 99;
         }
 
         private void MergeBuckets()

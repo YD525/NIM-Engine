@@ -551,6 +551,19 @@ namespace NIMEngine.Engine.Translate
             return false;
         }
 
+        public static bool TryGetBucketPercent(out double Percent)
+        {
+            if (CurrentTranslator is Translator)
+            {
+                var Translator = (Translator)CurrentTranslator;
+                Percent = Translator.GetBucketPercent();
+                return true;
+            }
+
+            Percent = -2;
+            return false;
+        }
+
         public static bool IsDefault()
         {
             if (CurrentTranslator is Translator)

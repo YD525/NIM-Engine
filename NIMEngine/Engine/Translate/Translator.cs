@@ -341,7 +341,15 @@ namespace NIMEngine.Translate
         #endregion
 
         #region SelfFunc
+        public double GetBucketPercent()
+        {
+            if (this.Container != null)
+            {
+                return this.Container.MarkHeadsPercent;
+            }
 
+            return -1;
+        }
         public List<string> GetHeads()
         {
             return HeadKeys;
