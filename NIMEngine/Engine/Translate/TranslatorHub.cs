@@ -550,5 +550,15 @@ namespace NIMEngine.Engine.Translate
             Keys = null;
             return false;
         }
+
+        public static bool IsDefault()
+        {
+            if (CurrentTranslator is Translator)
+            {
+                return true;
+            }
+
+            return false;
+        }
     }
 }
