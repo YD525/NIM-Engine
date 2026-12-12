@@ -615,6 +615,15 @@ namespace NIMEngine.Engine.Translate
             return false;
         }
 
+        public static bool IsNull()
+        {
+            if (CurrentTranslator == null)
+            {
+                return true;
+            }
+
+            return false;
+        }
         public static bool IsDefault()
         {
             if (CurrentTranslator is Translator)
