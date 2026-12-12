@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -60,8 +61,8 @@ namespace NIMEngine.Game
 
         public static bool HaveReader = false;
 
-        public static Dictionary<string, I_ModReader> CanUseReaders = new Dictionary<string, I_ModReader>();
-        public static Dictionary<string, I_ModReader> CurrentReaders = new Dictionary<string, I_ModReader>(StringComparer.OrdinalIgnoreCase);
+        public static ConcurrentDictionary<string, I_ModReader> CanUseReaders = new ConcurrentDictionary<string, I_ModReader>();
+        public static ConcurrentDictionary<string, I_ModReader> CurrentReaders = new ConcurrentDictionary<string, I_ModReader>(StringComparer.OrdinalIgnoreCase);
 
         public delegate void ModFileSaveStarting(ref string Path);
         public delegate void ModFileSaveCompleted(bool IsComplete);
@@ -92,23 +93,13 @@ namespace NIMEngine.Game
                             SupportedFileExtensions.Add(GetExt.ToLowerInvariant());
                         }
 
-                        if (!CanUseReaders.ContainsKey(GetReader.Key))
-                        {
-                            CanUseReaders.Add(GetReader.Key, ReaderInstance);
-                        }
+                        CanUseReaders.TryAdd(GetReader.Key, ReaderInstance);
                     }
                     catch { }
                 }
             }
 
-            if (CanUseReaders.Count > 0)
-            {
-                ModReaderHub.HaveReader = true;
-            }
-            else
-            {
-                ModReaderHub.HaveReader = false;
-            }
+            ModReaderHub.HaveReader = !CanUseReaders.IsEmpty;
         }
 
         // Readers keep per-file state, so every opened file gets its own instance.
@@ -131,7 +122,7 @@ namespace NIMEngine.Game
         {
             if (SetReader == null) return;
 
-            if (CanUseReaders.ContainsValue(SetReader)) return;
+            if (CanUseReaders.Values.Contains(SetReader)) return;
 
             IDisposable Disposable = SetReader as IDisposable;
             if (Disposable != null)
@@ -193,7 +184,7 @@ namespace NIMEngine.Game
             return Result;
         }
 
-        public static P_ModReaderLoadResult Read(string SetPath,ref P_ModContent ContentRef)
+        public static P_ModReaderLoadResult Read(string SetPath, ref P_ModContent ContentRef)
         {
             if (string.IsNullOrEmpty(SetPath)) return new P_ModReaderLoadResult();
 
@@ -204,7 +195,7 @@ namespace NIMEngine.Game
             bool IsDirectory = Directory.Exists(SetPath);
             bool IsFile = File.Exists(SetPath);
 
-            List<string> SetDirs = new List<string>(); 
+            List<string> SetDirs = new List<string>();
             List<string> SetFiles = new List<string>();
 
             string Ext = string.Empty;
@@ -225,7 +216,8 @@ namespace NIMEngine.Game
                 SetFiles = GetAllFiles(SetPath);
             }
 
-            foreach (var GetReader in CanUseReaders)
+            // ConcurrentDictionary has no stable enumeration order, sort to keep reader priority deterministic
+            foreach (var GetReader in CanUseReaders.OrderBy(Pair => Pair.Key, StringComparer.OrdinalIgnoreCase))
             {
                 if (IsFile)
                 {
@@ -250,13 +242,13 @@ namespace NIMEngine.Game
                         }
                     }
 
-                    Next:
+                Next:
                     if (!FindStruct)
                     {
                         continue;
                     }
                 }
-               
+
                 I_ModReader SetReader = null;
 
                 try
@@ -281,8 +273,8 @@ namespace NIMEngine.Game
                             GetFile,
                             () =>
                             {
-                                try 
-                                { 
+                                try
+                                {
                                     byte[] FileData = File.ReadAllBytes(GetFile);
                                     return FileData;
                                 }
@@ -383,11 +375,16 @@ namespace NIMEngine.Game
                         NewContent.Lines.Add(GetLine.Key, new P_ModString(GetLine.Data, GetLine.GroupID));
                     }
 
-                    CurrentReaders.Add(SetPath, SetReader);
+                    // Another thread opened the same path first
+                    if (!CurrentReaders.TryAdd(SetPath, SetReader))
+                    {
+                        ReleaseReader(SetReader);
+                        return new P_ModReaderLoadResult();
+                    }
 
                     ContentRef = NewContent;
 
-                    return new P_ModReaderLoadResult(SetPath,true, GetReader.Key);
+                    return new P_ModReaderLoadResult(SetPath, true, GetReader.Key);
 
 
                 }
@@ -406,15 +403,13 @@ namespace NIMEngine.Game
             FilePath = NormalizePath(FilePath);
 
             I_ModReader SetReader;
-            if (!CurrentReaders.TryGetValue(FilePath, out SetReader)) return false;
-
-            CurrentReaders.Remove(FilePath);
+            if (!CurrentReaders.TryRemove(FilePath, out SetReader)) return false;
 
             ReleaseReader(SetReader);
 
             return true;
         }
-        public static int Save(string SetPath,P_ModContent Content)
+        public static int Save(string SetPath, P_ModContent Content)
         {
             if (string.IsNullOrEmpty(SetPath)) return -1;
 

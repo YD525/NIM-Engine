@@ -16,6 +16,7 @@ using NIMEngine.Platform;
 using NIMEngine.Translate;
 using NIMEngine.Common;
 using NIM_Plugin.Translate;
+using NIMEngine.Engine.Translate;
 
 namespace NIMEngine
 {
@@ -150,6 +151,10 @@ namespace NIMEngine
             {
                 PluginApi.FindDefaultLinkHandler += new PluginApi.FindDefaultLinkDelegate(() => { return new P_Dict<string, I_P_String>(); });
                 PluginHub.Instance.Dispatch(0, Engine_Method.LoadTranslators);
+
+                TranslatorHub.Init(
+                    PluginHub.Instance.Dispatch(0, Engine_Method.LoadTranslators)
+                );
             }
         }
 
