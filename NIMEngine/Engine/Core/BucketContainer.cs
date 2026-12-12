@@ -111,12 +111,7 @@ namespace NIMEngine.Engine
 
         public void ChooseLinks()
         {
-            MarkHeadsPercent = 0;
-
-            if (GetLinksEvent == null)
-            {
-                return;
-            }
+            //MarkHeadsPercent = 0;
 
             MarkHeadsPercent = 20;
 
@@ -149,7 +144,12 @@ namespace NIMEngine.Engine
 
                 if (GetItem.Type.ToUpper() == "BOOK")
                 {
-                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ITempKeys, GetItem.Key);
+                    List<string> GetLinkKeys = null;
+
+                    if (this.GetLinksEvent != null)
+                    {
+                        GetLinkKeys = this.GetLinksEvent.Invoke(ITempKeys, GetItem.Key);
+                    }
 
                     if (GetLinkKeys != null)
                     {
@@ -189,7 +189,12 @@ namespace NIMEngine.Engine
                 }
                 else
                 {
-                    List<string> GetLinkKeys = GetLinksEvent.Invoke(ITempKeys, GetItem.Key);
+                    List<string> GetLinkKeys = null;
+
+                    if (this.GetLinksEvent != null)
+                    {
+                        GetLinkKeys = this.GetLinksEvent.Invoke(ITempKeys, GetItem.Key);
+                    }
 
                     if (GetLinkKeys != null)
                     {
@@ -254,7 +259,7 @@ namespace NIMEngine.Engine
         }
 
         private ResolveModLinksEvent GetLinksEvent = null;
-        public I_TranslatorProvider TranslatorRef;
+        public I_TranslatorProvider TranslatorRef = null;
         public P_BucketContainer(I_TranslatorProvider TranslatorRef, List<BaseUnit> BaseUnits, ResolveModLinksEvent GetLinkCall)
         {
             this.TranslatorRef = TranslatorRef;
@@ -262,6 +267,14 @@ namespace NIMEngine.Engine
             this.TempUnits.AddRange(BaseUnits);
 
             this.GetLinksEvent = GetLinkCall;
+        }
+
+        public P_Language G_From = null;
+        public P_BucketContainer(P_Language From, List<BaseUnit> BaseUnits)
+        {
+            this.G_From = From;
+
+            this.TempUnits.AddRange(BaseUnits);
         }
 
         public void Build()
@@ -305,7 +318,13 @@ namespace NIMEngine.Engine
 
             var Leftover = new List<BaseUnit>(N);
             int MaxChars = NIM_Engine.Config.ContextLimit;
-            var From = LanguageHub.GetLang(TranslatorRef.GetFrom());
+
+            P_Language From = G_From;
+
+            if (TranslatorRef != null)
+            {
+                From = LanguageHub.GetLang(TranslatorRef?.GetFrom());
+            }
 
             var TokenCounts = new int[N];
             var PrefixBuckets = new Dictionary<string, List<int>>();
@@ -521,7 +540,12 @@ namespace NIMEngine.Engine
 
         public void BuildBuckets()
         {
-            var From_Lang = LanguageHub.GetLang(TranslatorRef.GetFrom());
+            P_Language From_Lang = G_From;
+
+            if (TranslatorRef != null)
+            {
+                From_Lang = LanguageHub.GetLang(TranslatorRef?.GetFrom());
+            }
 
             int TotalToProcess = Heads.Count + TempUnits.Count;
             if (TotalToProcess == 0)

@@ -19,6 +19,7 @@ using NIMEngine.Engine.Core;
 using NIMEngine.Game;
 using NIM_Plugin.Link;
 using NIM_Plugin.Translate;
+using NIMEngine.Memory;
 
 /// <summary>
 /// Describes one domain translation request without exposing provider transport or persistence types.
@@ -30,7 +31,7 @@ public class EngineRequest
     public string CustomAIParam;
 
     public string ID = "";
-    public I_LinkProvider<string, I_P_String> Link = null;
+    public object Link = null;
 
     public TranslationPreprocessor Preprocessor = null;//Allows passing custom preprocessors.
     public P_Game GameType = P_Game.Null;//Specify the game type; currently, this feature is only for identification.
@@ -40,7 +41,7 @@ public class EngineRequest
     public P_Language From; //From
     public P_Language To;//To
 
-    public EngineRequest(string ID, TranslationPreprocessor SetPreprocessor, I_LinkProvider<string, I_P_String> Link, string CustomAIParam, UnitGroup Data, bool CanSleep, P_Language From, P_Language To,  P_Game GameType = P_Game.Null)
+    public EngineRequest(string ID, TranslationPreprocessor SetPreprocessor, object Link, string CustomAIParam, UnitGroup Data, bool CanSleep, P_Language From, P_Language To,  P_Game GameType = P_Game.Null)
     {
         this.ID = ID;
         this.Preprocessor = SetPreprocessor;
@@ -431,7 +432,7 @@ public class Engine_Core
         return Units;
     }
 
-    public UnitGroup CallOnce(CancellationToken CancelToken,string ID,TranslationPreprocessor Preprocessor, I_LinkProvider<string, I_P_String> Link, UnitGroup Item,
+    public UnitGroup CallOnce(CancellationToken CancelToken,string ID,TranslationPreprocessor Preprocessor, object Link, UnitGroup Item,
         P_Language From, P_Language To, string AIParam, bool CanSleep, bool UseAIMemory, bool CanUpdate, ref string UseModel)
     {
         if (!Item.ApplyStateChange(ID, UnitTranslationState.Preparing).CanDo(-1))

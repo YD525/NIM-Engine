@@ -150,6 +150,8 @@ namespace NIMEngine
             SetStep(Engine_Method.LoadTranslators, Step);
             {
                 PluginApi.FindDefaultLinkHandler += new PluginApi.FindDefaultLinkDelegate(() => { return new P_Dict<string, I_P_String>(); });
+                PluginApi.CreatePStringHandler += new PluginApi.CreateStringDelegate((String, Type, RangeID) => { return new P_String(String, Type, RangeID); });
+
                 PluginHub.Instance.Dispatch(0, Engine_Method.LoadTranslators);
 
                 TranslatorHub.Init(

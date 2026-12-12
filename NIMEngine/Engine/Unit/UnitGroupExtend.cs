@@ -28,11 +28,18 @@ namespace NIMEngine.Unit
             }
         }
 
-        private static bool SetCloudData(P_Language To, I_LinkProvider<string, I_P_String> Link, int FileUniqueKey, string Key, string SourceText, string TransText, List<string> Models)
+        private static bool SetCloudData(P_Language To, object Link, int FileUniqueKey, string Key, string SourceText, string TransText, List<string> Models)
         {
             if (TransText.Trim().Length <= 0)
             {
-                Link.Remove(Key);
+                if (Link is I_LinkProvider<string, I_P_String> LinkA)
+                {
+                    LinkA.Remove(Key);
+                }
+                else if (Link is I_LinkProvider<string, P_String> LinkB)
+                {
+                    LinkB.Remove(Key);
+                }
 
                 CloudDBCache.DeleteCache(FileUniqueKey, Key, To);
                 LocalDBCache.DeleteCache(FileUniqueKey, Key, To);
@@ -50,7 +57,7 @@ namespace NIMEngine.Unit
         /// <param name="Item"></param>
         /// <param name="TranslatorRef"></param>
         /// <param name="UnitGroups"></param>
-        public static void UpdateCloudData(this UnitGroup Item, P_Language To, I_LinkProvider<string, I_P_String> Link, Dictionary<string, UnitSequence> Sequences,List<string>Models)
+        public static void UpdateCloudData(this UnitGroup Item, P_Language To,object Link, Dictionary<string, UnitSequence> Sequences,List<string>Models)
         {
             for (int i = 0; i < Item.Units.Count; i++)
             {

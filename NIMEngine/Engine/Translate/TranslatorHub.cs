@@ -18,6 +18,13 @@ using NIMEngine.Unit;
 
 namespace NIMEngine.Engine.Translate
 {
+    public class P_Params
+    {
+        public static List<object> Set(params object[] Params)
+        {
+            return Params.ToList();
+        }
+    }
     public enum TranslatorCommand
     {
         Null = 0,
@@ -52,8 +59,8 @@ namespace NIMEngine.Engine.Translate
     }
     public class TranslatorHub
     {
-        public static I_TranslatorProvider CurrentTranslator = null;
-        public static (string Name, Type Type) DefaultTranslator;
+        private static I_TranslatorProvider CurrentTranslator = null;
+        private static (string Name, Type Type) DefaultTranslator;
 
         public static event Action<string, string> OnError;
         public static event Action<TranslatorCommand, bool> OnCommandCompleted;
@@ -130,6 +137,15 @@ namespace NIMEngine.Engine.Translate
         {
             try
             {
+                try
+                {
+                    if (CurrentTranslator != null)
+                    {
+                        CurrentTranslator.Close();
+                    }
+                }
+                catch { }
+
                 Type TranslatorType = DefaultTranslator.Type;
 
                 if (!string.IsNullOrEmpty(TranslatorName) && !CanUseTranslators.TryGetValue(TranslatorName, out TranslatorType))
@@ -219,7 +235,12 @@ namespace NIMEngine.Engine.Translate
                 default: throw new ArgumentException($"Invalid SubCommand: {SubCommand}");
             }
         }
-        public static TranslatorCommandResult Execute(TranslatorCommand Command, List<object> Params, TranslatorCommand SubCommand = TranslatorCommand.Null)
+
+        public static TranslatorCommandResult Execute(TranslatorCommand Command, List<object> Params)
+        {
+            return Execute(Command, TranslatorCommand.Null, Params);
+        }
+        public static TranslatorCommandResult Execute(TranslatorCommand Command, TranslatorCommand SubCommand = TranslatorCommand.Null, List<object> Params = null)
         {
             bool CallSuccess = false;
             List<object> Values = new List<object>();
@@ -299,6 +320,7 @@ namespace NIMEngine.Engine.Translate
                         break;
                     case TranslatorCommand.Close:
                         Translator.Close();
+                        CurrentTranslator = null;
                         break;
                     default:
                         throw new NotSupportedException($"Unsupported command: {Command}");
@@ -322,7 +344,7 @@ namespace NIMEngine.Engine.Translate
             var Link = Translator.GetLink();
             Link[Key] = Value;
         }
-        public static P_String GetLink(string Key, P_String Value)
+        public static P_String GetLink(string Key)
         {
             var Translator = CurrentTranslator;
             if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
@@ -392,7 +414,7 @@ namespace NIMEngine.Engine.Translate
             var GetState = LocalDBCache.UpdateLocalTransItem(FileUniqueKey, Key, To_Lang, Original, Translated.String, 0);
 
             return GetState;
-        }     
+        }
         public static DBQueryItem DB_QueryData(string Key, string Type, string Source, bool CanQueryAdvancedDictionary)
         {
             var Translator = CurrentTranslator;
@@ -495,6 +517,33 @@ namespace NIMEngine.Engine.Translate
             return GetState;
         }
 
+        
+        /// <summary>
+        /// Attempts to retrieve the link as a P_Dict<string, I_P_String> instance.
+        /// Returns false if the link uses an incompatible implementation.
+        /// </summary>
+        /// <param name="Link">The retrieved link instance.</param>
+        /// <returns>True if the link is compatible; otherwise, false.</returns>
+        public static bool TryGetLink(out P_Dict<string, P_String> Link)
+        {
+            var SetLink = CurrentTranslator.GetLink();
+            if (SetLink is P_Dict<string, I_P_String>)
+            {
+                var TempLink = (P_Dict<string, I_P_String>)SetLink;
+                var Value = TempLink[TempLink.GetFirstKey()];
 
+                if (Value != null)
+                {
+                    if (Value is P_String)
+                    {
+                        Link = (P_Dict<string, P_String>)SetLink;
+                        return true;
+                    }
+                }
+            }
+
+            Link = null;
+            return false;
+        }
     }
 }

@@ -76,40 +76,46 @@ namespace NIMEngine.Unit
 
         public I_UnitEvent<I_BaseUnit> ApplyStateChange(string TranslatorID, UnitTranslationState State)
         {
-            if (EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback != null)
+            I_UnitEvent<I_BaseUnit> Mutation = null;
+
+            var Any = EngineEvents<BaseUnit>.GetInstance().SetBaseUnitStateChangedCallback?.Invoke(
+                TranslatorID, Clone(), State.ToString());
+
+            if (Any is UnitEvent<BaseUnit> MutationA)
             {
-                var Mutation = EngineEvents<I_BaseUnit>.Instance.SetBaseUnitStateChangedCallback(TranslatorID,Clone(),State);
-
-                if (Mutation != null)
-                {
-                    if (Mutation.ControlSignal.Sign == 1)
-                    {
-                        if (Mutation.Data.Original.Length > 0)
-                        {
-                            this.Original = Mutation.Data.Original;
-                        }
-                        if (!string.IsNullOrEmpty(Mutation.Data.Translated))
-                        {
-                            this.Translated = Mutation.Data.Translated;
-                        }
-                        if (Mutation.Data.Type.Length > 0)
-                        {
-                            this.Type = Mutation.Data.Type;
-                        }
-                    }
-
-                    Mutation.Key = this.Key;
-                }
-                else
-                {
-                    Mutation = new UnitEvent<I_BaseUnit>();
-                    Mutation.Key = this.Key;
-                }
-
-                return Mutation;
+                Mutation = new UnitEvent<I_BaseUnit>();
+                Mutation.Key = MutationA.Key;
+                Mutation.Data = MutationA.Data;
+                Mutation.ControlSignal = MutationA.ControlSignal;
+            }
+            else if (Any is I_UnitEvent<I_BaseUnit> MutationB)
+            {
+                Mutation = MutationB;
             }
 
-            return new UnitEvent<I_BaseUnit>();
+            if (Mutation != null)
+            {
+                if (Mutation.ControlSignal.Sign == 1 && Mutation.Data != null)
+                {
+                    if (Mutation.Data.Original.Length > 0)
+                        Original = Mutation.Data.Original;
+
+                    if (!string.IsNullOrEmpty(Mutation.Data.Translated))
+                        Translated = Mutation.Data.Translated;
+
+                    if (Mutation.Data.Type.Length > 0)
+                        Type = Mutation.Data.Type;
+                }
+
+                Mutation.Key = Key;
+            }
+            else
+            {
+                Mutation = new UnitEvent<I_BaseUnit>();
+                Mutation.Key = Key;
+            }
+
+            return Mutation;
         }
 
         public void ReSet()
