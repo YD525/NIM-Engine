@@ -264,6 +264,16 @@ namespace NIMEngine.Translate
             return Task.FromResult<UnitGroupProvider>(null);
         }
 
+        public Task<bool> CancelAsync()
+        {
+            if (this.BatchCore == null)
+            {
+                return Task.FromResult(true);
+            }
+
+            return this.BatchCore.CancelAsync();
+        }
+
         #region BatchTranslate API
         public bool Batch_CheckControl(P_ControlCode ControlCode)
         {
