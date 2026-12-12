@@ -289,8 +289,8 @@ namespace NIMEngine.Tests
                 CreateUnit("dialogue-b", "The dragon waits beside the old gate."),
                 CreateUnit("unrelated-c", "Fresh apples are available today.")
             };
-
-            TranslatorHub.Execute(TranslatorCommand.Init,P_Params.Set("TestTranslator", Units));
+                                                                      //ID
+            TranslatorHub.Execute(TranslatorCommand.Init,P_Params.Set("001", Units));
             TranslatorHub.Execute(TranslatorCommand.SetFrom, P_Params.Set(P_Language.English));
             TranslatorHub.Execute(TranslatorCommand.SetTo, P_Params.Set(P_Language.German, 0));
 
