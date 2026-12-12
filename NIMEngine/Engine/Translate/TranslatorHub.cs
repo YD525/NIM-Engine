@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,6 +25,13 @@ namespace NIMEngine.Engine.Translate
         {
             return Params.ToList();
         }
+    }
+    public enum P_TranslatorState
+    {
+        Null = 0,
+        Running = 1,
+        Paused = 2,
+        Cancelled = 3
     }
     public enum TranslatorCommand
     {
@@ -194,6 +202,12 @@ namespace NIMEngine.Engine.Translate
                 this.Values = Values;
             }
         }
+
+        public static string GetCurrentName()
+        {
+            return CurrentTranslator?.Name;
+        }
+
         private static void Notify(TranslatorCommand Command, bool IsSuccess)
         {
             try
@@ -234,6 +248,31 @@ namespace NIMEngine.Engine.Translate
                 case TranslatorCommand.Cancel: return P_ControlCode.Cancel;
                 default: throw new ArgumentException($"Invalid SubCommand: {SubCommand}");
             }
+        }
+
+        public static P_TranslatorState GetState()
+        {
+            var Translator = CurrentTranslator;
+            if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
+
+            var State = Translator.GetTranslatorState();
+
+            if (State == TranslatorState.Running)
+            { 
+               return P_TranslatorState.Running;
+            }
+            else
+            if (State == TranslatorState.Paused)
+            {
+                return P_TranslatorState.Paused;
+            }
+            else
+            if (State == TranslatorState.Cancelled)
+            {
+                return P_TranslatorState.Cancelled;
+            }
+
+            return P_TranslatorState.Null;
         }
 
         public static TranslatorCommandResult Execute(TranslatorCommand Command, List<object> Params)
