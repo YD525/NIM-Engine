@@ -267,10 +267,10 @@ namespace NIMEngine.Engine.Translate
                         Translator.SetTo((string)Params[0], (int)Params[1]);
                         break;
                     case TranslatorCommand.GetFrom:
-                        Values.Add(Translator.GetFrom());
+                        Values.Add(LanguageHub.GetLang(Translator.GetFrom()));
                         break;
                     case TranslatorCommand.GetTo:
-                        Values.Add(Translator.GetTo());
+                        Values.Add(LanguageHub.GetLang(Translator.GetTo()));
                         break;
                     case TranslatorCommand.GetCount:
                         {
