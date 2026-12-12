@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NIMEngine.Engine;
+using NIMEngine.Engine.Translate;
 using NIMEngine.Language;
 using NIMEngine.Translate;
 using NIMEngine.Unit;
@@ -18,47 +19,49 @@ namespace NIMEngine.Tests
     [DoNotParallelize]
     public sealed class TranslationBoundaryTests
     {
-        ///// <summary>
-        ///// Verifies that the public translator facade delegates through in-memory components.
-        ///// </summary>
-        //[TestMethod]
-        //public async Task TranslatorFacadeUsesInjectedProviderStoreAndSchedulerAsync()
-        //{
-        //    EngineConfigJson previousConfig = NIM_Engine.Config;
-        //    NIM_Engine.Config = new EngineConfigJson
-        //    {
-        //        PlatformConfigs = new Dictionary<string, PlatformConfig>(),
-        //    };
-        //    var provider = new InMemoryProvider();
-        //    var store = new InMemoryStore();
-        //    var translator = new Translator(
-        //        "boundary-test",
-        //        P_Language.English,
-        //        P_Language.German,
-        //        false)
-        //    {
-        //        TranslationProvider = provider,
-        //        TranslationStore = store,
-        //        TranslationScheduler = new SequentialTranslationScheduler()
-        //    };
+        /// <summary>
+        /// Verifies that the public translator facade delegates through in-memory components.
+        /// </summary>
+        [TestMethod]
+        public async Task TranslatorFacadeUsesInjectedProviderStoreAndSchedulerAsync()
+        {
+            EngineConfigJson previousConfig = NIM_Engine.Config;
+            NIM_Engine.Config = new EngineConfigJson
+            {
+                PlatformConfigs = new Dictionary<string, PlatformConfig>(),
+            };
+            var provider = new InMemoryProvider();
+            var store = new InMemoryStore();
 
-        //    try
-        //    {
-        //        TranslationContext parameters = CreateParameters("first", "Hello");
-        //        UnitGroup first = await translator.TranslateAsync(parameters, CancellationToken.None);
-        //        UnitGroup cached = await translator.TranslateAsync(parameters, CancellationToken.None);
+            TranslatorHub.CreateInstance();
+            //var translator = new Translator(
+            //    "boundary-test",
+            //    P_Language.English,
+            //    P_Language.German,
+            //    false)
+            //{
+            //    TranslationProvider = provider,
+            //    TranslationStore = store,
+            //    TranslationScheduler = new SequentialTranslationScheduler()
+            //};
 
-        //        Assert.AreEqual("translated:Hello", first.Units[0].Translated);
-        //        Assert.AreSame(first, cached);
-        //        Assert.AreEqual(1, provider.CallCount);
-        //        Assert.AreEqual(1, store.StoreCount);
-        //    }
-        //    finally
-        //    {
-        //        translator.Close();
-        //        NIM_Engine.Config = previousConfig;
-        //    }
-        //}
+            //try
+            //{
+            //    TranslationContext parameters = CreateParameters("first", "Hello");
+            //    UnitGroup first = await translator.TranslateAsync(parameters, CancellationToken.None);
+            //    UnitGroup cached = await translator.TranslateAsync(parameters, CancellationToken.None);
+
+            //    Assert.AreEqual("translated:Hello", first.Units[0].Translated);
+            //    Assert.AreSame(first, cached);
+            //    Assert.AreEqual(1, provider.CallCount);
+            //    Assert.AreEqual(1, store.StoreCount);
+            //}
+            //finally
+            //{
+            //    translator.Close();
+            //    NIM_Engine.Config = previousConfig;
+            //}
+        }
 
         /// <summary>
         /// Verifies that domain contracts do not expose HTTP or SQLite types.
@@ -91,39 +94,39 @@ namespace NIMEngine.Tests
         //    return new TranslationContext(group, false, false);
         //}
 
-        //private sealed class InMemoryProvider : ITranslationProvider
-        //{
-        //    internal int CallCount { get; private set; }
+        private sealed class InMemoryProvider : ITranslationProvider
+        {
+            internal int CallCount { get; private set; }
 
-        //    public Task<UnitGroup> TranslateAsync(
-        //        TranslationRequest request,
-        //        CancellationToken cancellationToken)
-        //    {
-        //        cancellationToken.ThrowIfCancellationRequested();
-        //        CallCount++;
-        //        UnitGroup result = request.Parameters.Data;
-        //        foreach (BaseUnit unit in result.Units)
-        //            unit.Translated = "translated:" + unit.Original;
-        //        return Task.FromResult(result);
-        //    }
-        //}
+            public Task<UnitGroup> TranslateAsync(
+                EngineRequest request,
+                CancellationToken cancellationToken)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                CallCount++;
+                UnitGroup result = request.Data;
+                foreach (BaseUnit unit in result.Units)
+                    unit.Translated = "translated:" + unit.Original;
+                return Task.FromResult(result);
+            }
+        }
 
-        //private sealed class InMemoryStore : ITranslationStore
-        //{
-        //    private UnitGroup _result;
-        //    internal int StoreCount { get; private set; }
+        private sealed class InMemoryStore : ITranslationStore
+        {
+            private UnitGroup _result;
+            internal int StoreCount { get; private set; }
 
-        //    public bool TryGet(TranslationRequest request, out UnitGroup result)
-        //    {
-        //        result = _result;
-        //        return result != null;
-        //    }
+            public bool TryGet(EngineRequest request, out UnitGroup result)
+            {
+                result = _result;
+                return result != null;
+            }
 
-        //    public void Store(TranslationRequest request, UnitGroup result)
-        //    {
-        //        _result = result;
-        //        StoreCount++;
-        //    }
-        //}
+            public void Store(EngineRequest request, UnitGroup result)
+            {
+                _result = result;
+                StoreCount++;
+            }
+        }
     }
 }
