@@ -22,7 +22,7 @@ namespace NIMEngine
 {
     public class NIM_Engine : Engine_Config
     {
-        public static string Version = "3.3.9.6";
+        public static string Version = "3.3.9.7";
 
         /// <summary>
         /// Instance of the local SQLite database helper.
