@@ -92,7 +92,7 @@
     <Compile Include="Engine\Unit\UnitGroupExtend.cs" />
     <Compile Include="Game\ModReaderHub.cs" />
     <Compile Include="Game\PGame.cs" />
-    <Compile Include="Platform\ProxyCenter.cs" />
+    <Compile Include="Platform\ProxyHub.cs" />
     <Compile Include="Language\Lang\ArabicHelper.cs" />
     <Compile Include="Language\Lang\BrazilianPortugueseHelper.cs" />
     <Compile Include="Language\Lang\CzechHelper.cs" />
