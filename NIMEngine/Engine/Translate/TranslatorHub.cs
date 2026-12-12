@@ -517,7 +517,7 @@ namespace NIMEngine.Engine.Translate
             return GetState;
         }
 
-        
+
         /// <summary>
         /// Attempts to retrieve the link as a P_Dict<string, I_P_String> instance.
         /// Returns false if the link uses an incompatible implementation.
@@ -527,19 +527,11 @@ namespace NIMEngine.Engine.Translate
         public static bool TryGetLink(out P_Dict<string, P_String> Link)
         {
             var SetLink = CurrentTranslator.GetLink();
-            if (SetLink is P_Dict<string, I_P_String>)
-            {
-                var TempLink = (P_Dict<string, I_P_String>)SetLink;
-                var Value = TempLink[TempLink.GetFirstKey()];
 
-                if (Value != null)
-                {
-                    if (Value is P_String)
-                    {
-                        Link = (P_Dict<string, P_String>)SetLink;
-                        return true;
-                    }
-                }
+            if (SetLink is P_Dict<string, P_String>)
+            {
+                Link = (P_Dict<string, P_String>)SetLink;
+                return true;
             }
 
             Link = null;
