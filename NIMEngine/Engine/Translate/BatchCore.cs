@@ -69,7 +69,7 @@ namespace NIMEngine.Translate
     {
         public I_TranslatorProvider TranslatorRef = null;
 
-        private static readonly TimeSpan DefaultCancellationTimeout = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan DefaultCancellationTimeout = TimeSpan.FromSeconds(60);
         private readonly object _runLock = new object();
         private AsyncPauseGate _pauseGate = new AsyncPauseGate();
         private CancellationTokenSource _cancelSource;
@@ -218,6 +218,11 @@ namespace NIMEngine.Translate
                 _state = TranslationRunState.Created;
                 _lastError = null;
             }
+        }
+
+        public TranslationRunState GetState()
+        {
+            return this._state;
         }
 
         public void SetStage(TranslationStage Stage)

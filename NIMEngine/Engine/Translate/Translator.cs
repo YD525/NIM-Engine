@@ -297,6 +297,31 @@ namespace NIMEngine.Translate
             IsEnd = true;
             return null;
         }
+
+        public TranslatorState GetTranslatorState()
+        {
+            if (this.BatchCore != null)
+            {
+                var State = this.BatchCore.GetState();
+
+                if (State == TranslationRunState.Running)
+                {
+                    return TranslatorState.Running;
+                }
+                else
+                if (State == TranslationRunState.Paused)
+                {
+                    return TranslatorState.Paused;
+                }
+                else
+                if (State == TranslationRunState.Cancelling)
+                {
+                    return TranslatorState.Cancelled;//...... <- As long as the cancellation process does not fail, just translate it as cancelled here.
+                }
+            }
+
+            return TranslatorState.Null;
+        }
         #endregion
 
         #endregion
