@@ -10,7 +10,7 @@ namespace NIMEngine.Engine
 {
     public class TranslationPreprocessorExtend
     {
-        public static void UnifiedSymbols(I_LinkProvider<string, I_P_String> Link, string GetKey, string TransData)
+        public static void UnifiedSymbols(I_LinkProvider<string, P_String> Link, string GetKey, string TransData)
         {
             string NewStr = TransData;
 
