@@ -71,15 +71,6 @@ namespace NIMEngine.Engine.Translate
         public static event Action<string, string> OnError;
         public static event Action<TranslatorCommand,bool,object> OnCommandCompleted;
 
-        public static void ClearOnError()
-        {
-            OnError = null;
-        }
-        public static void ClearOnCommandCompleted()
-        {
-            OnCommandCompleted = null;
-        }
-
         private static ConcurrentDictionary<string, Type> CanUseTranslators = new ConcurrentDictionary<string, Type>();
         private static ConcurrentDictionary<string, List<string>> TranslatorMetadataMap = new ConcurrentDictionary<string, List<string>>();
 
