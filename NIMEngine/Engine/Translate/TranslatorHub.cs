@@ -69,7 +69,7 @@ namespace NIMEngine.Engine.Translate
         private static (string Name, Type Type) DefaultTranslator;
 
         public static event Action<string, string> OnError;
-        public static event Action<TranslatorCommand, bool> OnCommandCompleted;
+        public static event Action<TranslatorCommand,bool,object> OnCommandCompleted;
 
         public static void ClearOnError()
         {
@@ -219,11 +219,11 @@ namespace NIMEngine.Engine.Translate
             return CurrentTranslator?.Name;
         }
 
-        private static void Notify(TranslatorCommand Command, bool IsSuccess)
+        private static void Notify(TranslatorCommand Command, bool IsSuccess,object Data = null)
         {
             try
             {
-                OnCommandCompleted?.Invoke(Command, IsSuccess);
+                OnCommandCompleted?.Invoke(Command, IsSuccess, Data);
             }
             catch (Exception Ex)
             {
@@ -249,6 +249,35 @@ namespace NIMEngine.Engine.Translate
                 Notify(Command, IsSuccess);
             });
         }
+
+        private static void RunInBackground<T>(TranslatorCommand Command, Func<Task<T>> Work)
+        {
+            Task.Run(async () =>
+            {
+                bool IsSuccess = false;
+                object Data = null;
+
+                try
+                {
+                    Data = await Work();
+
+                    if (Data is UnitGroupProvider)
+                    {
+                        var GetUnitGroupProvider = (UnitGroupProvider)Data;
+                        Data = (UnitGroup)GetUnitGroupProvider.GetUnitGroup();
+                    }
+
+                    IsSuccess = true;
+                }
+                catch (Exception Ex)
+                {
+                    ReportError(Command.ToString(), Ex);
+                }
+
+                Notify(Command, IsSuccess, Data);
+            });
+        }
+
         private static P_ControlCode ToControlCode(TranslatorCommand SubCommand)
         {
             switch (SubCommand)
@@ -344,7 +373,7 @@ namespace NIMEngine.Engine.Translate
                             var Request = (EngineRequest)Params[0];
                             var Token = Params.Count > 1 && Params[1] is CancellationToken Value ? Value : CancellationToken.None;
 
-                            RunInBackground(Command, () => Translator.TranslateAsync(new EngineRequestProvider(Request), Token));
+                            RunInBackground<UnitGroupProvider>(Command, () => Translator.TranslateAsync(new EngineRequestProvider(Request), Token));
 
                             return new TranslatorCommandResult(Command, true);
                         }
