@@ -571,9 +571,16 @@ namespace NIMEngine.Engine.Translate
         /// <returns>True if the link is compatible; otherwise, false.</returns>
         public static bool TryGetLink(out P_Dict<string, P_String> Link,object SetLink = null)
         {
+            var Translator = CurrentTranslator;
+            if (Translator == null) 
+            {
+                Link = null;
+                return false;
+            } 
+
             if (SetLink == null)
             {
-                SetLink = CurrentTranslator.GetLink();
+                SetLink = Translator.GetLink();
             }
 
             if (SetLink is P_Dict<string, P_String>)
