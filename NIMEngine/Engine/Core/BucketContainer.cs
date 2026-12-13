@@ -31,7 +31,7 @@ namespace NIMEngine.Engine
                 for (int ir = 0; ir < this.Units[i].Units.Count; ir++)
                 {
                     if (this.Units[i].Units[ir].Key.Equals(UniqueKey))
-                    { 
+                    {
                         return this.Units[i];
                     }
                 }
@@ -97,7 +97,7 @@ namespace NIMEngine.Engine
             return Keys;
         }
 
-        private List<BaseUnit> GetTempUnitsByKeys(Dictionary<string,BaseUnit> DictTempUnits,List<string>Keys)
+        private List<BaseUnit> GetTempUnitsByKeys(Dictionary<string, BaseUnit> DictTempUnits, List<string> Keys)
         {
             List<BaseUnit> Units = new List<BaseUnit>();
 
@@ -105,15 +105,38 @@ namespace NIMEngine.Engine
             {
                 Units.Add(DictTempUnits[GetKey]);
             }
-            
+
             return Units;
         }
 
+        #region Progress
+
+        // Stage ranges, weighted by computation cost. Build() sets 100.
+        private const double LinksEnd = 10;    // 0~10   ChooseLinks
+        private const double TokenEnd = 14;    // 10~14  ChooseHeads: tokenize
+        private const double HeadsEnd = 15;    // 14~15  ChooseHeads: pick
+        private const double HeadInitEnd = 16; // 15~16  BuildBuckets: head buckets
+        private const double AssignEnd = 55;   // 16~55  BuildBuckets: similarity assign
+        private const double OrphanEnd = 75;   // 55~75  MergeBuckets: orphans
+        private const double MergeEnd = 98;    // 75~98  MergeBuckets: merge
+        private const double FinalEnd = 99;    // 98~99  MergeBuckets: unplaced
+
+        private void ReportProgress(double Start, double End, int Done, int Total)
+        {
+            double Ratio = Total > 0 ? Math.Min(Done, Total) / (double)Total : 1.0;
+            double Value = Math.Round(Start + (End - Start) * Ratio, 2);
+
+            if (Value > MarkHeadsPercent)
+            {
+                MarkHeadsPercent = Value;
+            }
+        }
+
+        #endregion
+
         public void ChooseLinks()
         {
-            //MarkHeadsPercent = 0;
-
-            MarkHeadsPercent = 20;
+            MarkHeadsPercent = 0;
 
             List<BaseUnit> WaitDeletes = new List<BaseUnit>();
             HashSet<string> HandledInThisStage = new HashSet<string>();
@@ -126,19 +149,15 @@ namespace NIMEngine.Engine
 
             int TotalToProcess = TempUnits.Count;
             int ProcessedCount = 0;
-            int UpdateInterval = Math.Max(1, TotalToProcess / 100);
             var ITempKeys = ToKeys(TempUnits);
 
             foreach (var GetItem in TempUnits)
             {
+                ReportProgress(0, LinksEnd, ProcessedCount, TotalToProcess);
                 ProcessedCount++;
 
                 if (HandledInThisStage.Contains(GetItem.Key))
                 {
-                    if (ProcessedCount % UpdateInterval == 0)
-                    {
-                        MarkHeadsPercent = Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 20.0 / TotalToProcess, 2);
-                    }
                     continue;
                 }
 
@@ -153,16 +172,12 @@ namespace NIMEngine.Engine
 
                     if (GetLinkKeys != null)
                     {
-                        var GetLinks = GetTempUnitsByKeys(DictTempUnits,GetLinkKeys);
+                        var GetLinks = GetTempUnitsByKeys(DictTempUnits, GetLinkKeys);
 
                         var DistinctLinks = GetLinks.GroupBy(Link => Link.Key).Select(L => L.First()).ToList();
                         var FilteredLinks = DistinctLinks.Where(Link => !HandledInThisStage.Contains(Link.Key)).ToList();
                         if (FilteredLinks.Count == 0)
                         {
-                            if (ProcessedCount % UpdateInterval == 0)
-                            {
-                                MarkHeadsPercent = Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 20.0 / TotalToProcess, 2);
-                            }
                             continue;
                         }
 
@@ -200,16 +215,12 @@ namespace NIMEngine.Engine
                     {
                         if (GetLinkKeys.Count > 1)//Only projects with more than one item can establish a sequence
                         {
-                            var GetLinks = GetTempUnitsByKeys(DictTempUnits,GetLinkKeys);
+                            var GetLinks = GetTempUnitsByKeys(DictTempUnits, GetLinkKeys);
 
                             var DistinctLinks = GetLinks.GroupBy(Link => Link.Key).Select(L => L.First()).ToList();
                             var FilteredLinks = DistinctLinks.Where(Link => !HandledInThisStage.Contains(Link.Key)).ToList();
                             if (FilteredLinks.Count == 0)
                             {
-                                if (ProcessedCount % UpdateInterval == 0)
-                                {
-                                    MarkHeadsPercent = Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 20.0 / TotalToProcess, 2);
-                                }
                                 continue;
                             }
 
@@ -245,17 +256,12 @@ namespace NIMEngine.Engine
                         }
                     }
                 }
-
-                if (ProcessedCount % UpdateInterval == 0)
-                {
-                    MarkHeadsPercent = Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 20.0 / TotalToProcess, 2);
-                }
             }
 
             var Deleted = new HashSet<BaseUnit>(WaitDeletes);
             TempUnits.RemoveAll(U => Deleted.Contains(U));
 
-            MarkHeadsPercent = 20;
+            MarkHeadsPercent = LinksEnd;
         }
 
         private ResolveModLinksEvent GetLinksEvent = null;
@@ -279,9 +285,9 @@ namespace NIMEngine.Engine
 
         public List<string> Build()
         {
-            ChooseLinks();//0~20
-            ChooseHeads();//20~50
-            BuildBuckets();//50~99
+            ChooseLinks();//0~10
+            ChooseHeads();//10~15
+            BuildBuckets();//15~99
 
             Units = UnitBuckets.Select((Bucket, Index) => P_Bucket_Core.ConvertToUnitGroup(Bucket, Index, Bucket.Type == 1)).ToList();
             Books = BookBuckets.Select((Bucket, Index) => P_Bucket_Core.ConvertToUnitGroup(Bucket, Index, false)).ToList();
@@ -307,14 +313,14 @@ namespace NIMEngine.Engine
 
         public double MarkHeadsPercent = 0;
 
-        #region ChooseHeads (20~50)
+        #region ChooseHeads (10~15)
 
         public void ChooseHeads()
         {
             int N = TempUnits.Count;
             if (N == 0)
             {
-                MarkHeadsPercent = 50;
+                MarkHeadsPercent = HeadsEnd;
                 return;
             }
 
@@ -335,6 +341,8 @@ namespace NIMEngine.Engine
 
             for (int i = 0; i < N; i++)
             {
+                ReportProgress(LinksEnd, TokenEnd, i, N);
+
                 var Item = TempUnits[i];
                 Item.TempSim = 0;
 
@@ -361,13 +369,11 @@ namespace NIMEngine.Engine
             if (PrefixBuckets.Count == 0)
             {
                 TempUnits = Leftover;
-                MarkHeadsPercent = 50;
+                MarkHeadsPercent = HeadsEnd;
                 return;
             }
 
             int Processed = Leftover.Count;
-            int UpdateInterval = Math.Max(1, N / 100);
-            int LastReported = 0;
 
             var Prefix2Winner = new Dictionary<string, BaseUnit>();
             var Demoted = new List<BaseUnit>();
@@ -425,11 +431,7 @@ namespace NIMEngine.Engine
                     }
                 }
 
-                if (Processed - LastReported >= UpdateInterval)
-                {
-                    LastReported = Processed;
-                    MarkHeadsPercent = 20 + Math.Round(Math.Min(Processed, N) * 30.0 / N, 2);
-                }
+                ReportProgress(TokenEnd, HeadsEnd, Processed, N);
             }
 
             foreach (var Item in Demoted)
@@ -440,7 +442,7 @@ namespace NIMEngine.Engine
             }
 
             TempUnits = Leftover;
-            MarkHeadsPercent = 50;
+            MarkHeadsPercent = HeadsEnd;
         }
 
         private int PickHead(List<int> Group, int[] TokenCounts)
@@ -480,8 +482,8 @@ namespace NIMEngine.Engine
                 int Len = Text.Length;
 
                 bool Better;
-                if (Words != BestWords) Better = true;              
-                else if (HasDigit != BestDigit) Better = !HasDigit; 
+                if (Words != BestWords) Better = true;
+                else if (HasDigit != BestDigit) Better = !HasDigit;
                 else if (Tokens != BestTokens) Better = Tokens > BestTokens;
                 else Better = Len < BestLen;
 
@@ -551,15 +553,13 @@ namespace NIMEngine.Engine
                 From_Lang = LanguageHub.GetLang(TranslatorRef?.GetFrom());
             }
 
-            int TotalToProcess = Heads.Count + TempUnits.Count;
-            if (TotalToProcess == 0)
+            if (Heads.Count + TempUnits.Count == 0)
             {
-                MarkHeadsPercent = 99;
+                MarkHeadsPercent = FinalEnd;
                 return;
             }
 
-            int ProcessedCount = 0;
-            int UpdateInterval = Math.Max(1, TotalToProcess / 100);
+            int HeadCount = 0;
 
             foreach (var GetHead in Heads.Values)
             {
@@ -568,18 +568,15 @@ namespace NIMEngine.Engine
                 Bucket.Next = null;
                 this.UnitBuckets.Add(Bucket);
 
-                ProcessedCount++;
-                if (ProcessedCount % UpdateInterval == 0)
-                {
-                    MarkHeadsPercent = 50 + Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 49.0 / TotalToProcess, 2);
-                }
+                HeadCount++;
+                ReportProgress(HeadsEnd, HeadInitEnd, HeadCount, Heads.Count);
             }
 
             if (TempUnits.Count == 0)
             {
                 RemoveEmptyBuckets();
                 MergeBuckets();
-                MarkHeadsPercent = 99;
+                MarkHeadsPercent = FinalEnd;
                 return;
             }
 
@@ -599,8 +596,13 @@ namespace NIMEngine.Engine
                 ? NIM_Engine.Config.BucketAssignmentSimilarityThreshold_WordBoundary
                 : NIM_Engine.Config.BucketAssignmentSimilarityThreshold_NoSpace;
 
+            int AssignCount = 0;
+
             foreach (var Unit in TempUnits)
             {
+                ReportProgress(HeadInitEnd, AssignEnd, AssignCount, TempUnits.Count);
+                AssignCount++;
+
                 var TokensB = TextTokenizer.BuildTokenSignature(From_Lang, Unit.Original);
 
                 if (TokensB.Count == 0)
@@ -608,10 +610,6 @@ namespace NIMEngine.Engine
                     var NewIndependentBucket = new P_Bucket(this.AddedKeys, null, NIM_Engine.Config.BucketLengthLimit, 0, 0);
                     NewIndependentBucket.Add(Unit, 0);
                     this.UnitBuckets.Add(NewIndependentBucket);
-
-                    ProcessedCount++;
-                    if (ProcessedCount % UpdateInterval == 0)
-                        MarkHeadsPercent = 50 + Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 49.0 / TotalToProcess, 2);
                     continue;
                 }
 
@@ -673,18 +671,14 @@ namespace NIMEngine.Engine
                     NewIndependentBucket.Add(Unit, 0);
                     this.UnitBuckets.Add(NewIndependentBucket);
                 }
-
-                ProcessedCount++;
-                if (ProcessedCount % UpdateInterval == 0)
-                {
-                    MarkHeadsPercent = 50 + Math.Round(Math.Min(ProcessedCount, TotalToProcess) * 49.0 / TotalToProcess, 2);
-                }
             }
+
+            MarkHeadsPercent = AssignEnd;
 
             RemoveEmptyBuckets();
             MergeBuckets();
 
-            MarkHeadsPercent = 99;
+            MarkHeadsPercent = FinalEnd;
         }
 
         private void MergeBuckets()
@@ -724,8 +718,13 @@ namespace NIMEngine.Engine
                     Bucket.GetUnits().Clear();
                 }
 
+                int OrphanCount = 0;
+
                 foreach (var Unit in OrphanUnits)
                 {
+                    ReportProgress(AssignEnd, OrphanEnd, OrphanCount, OrphanUnits.Count);
+                    OrphanCount++;
+
                     bool Placed = false;
                     AllAnchorBuckets.Sort((A, B) => B.RemainingSize.CompareTo(A.RemainingSize));
 
@@ -750,6 +749,8 @@ namespace NIMEngine.Engine
                     UnitBuckets.Remove(Bucket);
             }
 
+            MarkHeadsPercent = OrphanEnd;
+
             AllAnchorBuckets.Clear();
             AnchorSet.Clear();
             foreach (var Root in UnitBuckets)
@@ -770,8 +771,12 @@ namespace NIMEngine.Engine
             {
                 AllAnchorBuckets.Sort((A, B) => B.RemainingSize.CompareTo(A.RemainingSize));
 
+                int MergeTotal = AllAnchorBuckets.Count - 1;
+
                 for (int i = AllAnchorBuckets.Count - 1; i >= 1; i--)
                 {
+                    ReportProgress(OrphanEnd, MergeEnd, MergeTotal - i, MergeTotal);
+
                     var Source = AllAnchorBuckets[i];
                     var SourceUnits = Source.GetUnits();
                     if (SourceUnits.Count == 0)
@@ -809,11 +814,18 @@ namespace NIMEngine.Engine
                 }
             }
 
+            MarkHeadsPercent = MergeEnd;
+
             if (UnplacedUnits.Count > 0)
             {
                 var NewBucket = new P_Bucket(this.AddedKeys, null, NIM_Engine.Config.BucketLengthLimit, 0, 0);
+                int UnplacedCount = 0;
+
                 foreach (var Unit in UnplacedUnits)
                 {
+                    ReportProgress(MergeEnd, FinalEnd, UnplacedCount, UnplacedUnits.Count);
+                    UnplacedCount++;
+
                     if (!NewBucket.TryAdd(Unit))
                     {
                         var OverflowBucket = new P_Bucket(this.AddedKeys, null, NIM_Engine.Config.BucketLengthLimit, 0, 0);
