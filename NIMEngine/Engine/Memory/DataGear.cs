@@ -5,16 +5,22 @@ using NIM_Plugin.Translate;
 
 namespace NIMEngine.Memory
 {
+    public enum P_StringType
+    {
+        System = 0,
+        App = 1,
+        User = 2  
+    }
     public class P_String : I_P_String
     {
-        public string String { get;}
+        public string String { get; }
         public uint Type { get; } = 0;
         public string RangeID { get; } = "";
 
-        public P_String(string String, uint Type, string RangeID = "")
+        public P_String(string String, P_StringType Type, string RangeID = "")
         {
             this.String = String;
-            this.Type = Type;
+            this.Type = (uint)Type;
             this.RangeID = RangeID;
         }
 
@@ -59,10 +65,15 @@ namespace NIMEngine.Memory
             }
             else
             {
-                return new P_String(Str.String,Str.Type,Str.RangeID);
+                return new P_String(Str.String, (P_StringType)Str.Type, Str.RangeID);
             }
         }
     }
+    public enum LinkAction
+    {
+        Get = 0, Set = 1, Add = 2, Remove = 3, Clear = 4
+    }
+
     public class P_Dict<TKey, TValue> : I_LinkProvider<TKey, TValue>
     {
         private object GlobalLock = new object();
@@ -72,8 +83,8 @@ namespace NIMEngine.Memory
         private List<int> CacheRefCount = new List<int>();
         private int DeadCount = 0;
 
-        // Reserved callback for future use. Triggered when a value changes to record history operations.
-        public Action<TKey, P_String, P_String> OnValueChanged;
+        // (Action, Key, Previous, Current)
+        public Action<LinkAction, TKey, TValue, TValue> OnValueChanged;
 
         public int CompactThreshold = 1000;
 
@@ -107,51 +118,61 @@ namespace NIMEngine.Memory
         {
             get
             {
+                TValue Value = default;
+
                 lock (GlobalLock)
                 {
-                    if (!DictData.TryGetValue(Key, out var Index))
-                        return default;
-                    return CacheList[Index];
+                    if (DictData.TryGetValue(Key, out var Index))
+                        Value = CacheList[Index];
                 }
+
+                OnValueChanged?.Invoke(LinkAction.Get, Key, default, Value);
+                return Value;
             }
             set
             {
+                TValue Previous = default;
+
                 lock (GlobalLock)
                 {
-                    if (DictData.TryGetValue(Key, out var OldIndex))
-                    {
-                        TValue OldValue = CacheList[OldIndex];
-                        if (EqualityComparer<TValue>.Default.Equals(OldValue, value))
-                            return;
-
-                        if (value is P_String && OldValue is P_String)
-                        {
-                            OnValueChanged?.Invoke(Key, OldValue as P_String, value as P_String);
-                        }
-
-                        if (CacheRefCount[OldIndex] == 1 && !CacheDict.ContainsKey(value))
-                        {
-                            CacheDict.Remove(OldValue);
-                            CacheList[OldIndex] = value;
-                            CacheDict[value] = OldIndex;
-                            return;
-                        }
-                        CacheRefCount[OldIndex]--;
-                        if (CacheRefCount[OldIndex] <= 0)
-                            RegisterDead();
-                    }
-                    else
-                    {
-                        if (value is P_String)
-                        {
-                            OnValueChanged?.Invoke(Key, null, value as P_String);
-                        }
-                    }
-
-                    int NewIndex = AddData(value);
-                    DictData[Key] = NewIndex;
-                    CacheRefCount[NewIndex]++;
+                    SetValue(Key, value, ref Previous);
                 }
+
+                OnValueChanged?.Invoke(LinkAction.Set, Key, Previous, value);
+            }
+        }
+
+        private void SetValue(TKey Key, TValue Value, ref TValue Previous)
+        {
+            bool Exists = DictData.TryGetValue(Key, out var OldIndex);
+
+            if (Exists)
+            {
+                Previous = CacheList[OldIndex];
+
+                if (EqualityComparer<TValue>.Default.Equals(Previous, Value))
+                    return;
+
+                if (CacheRefCount[OldIndex] == 1 && !CacheDict.ContainsKey(Value))
+                {
+                    CacheDict.Remove(Previous);
+                    CacheList[OldIndex] = Value;
+                    CacheDict[Value] = OldIndex;
+                    return;
+                }
+            }
+
+            int NewIndex = AddData(Value);
+            DictData[Key] = NewIndex;
+            CacheRefCount[NewIndex]++;
+
+            // Release the old slot only after the key points to the new one,
+            // otherwise a compaction here cannot remap this key
+            if (Exists)
+            {
+                CacheRefCount[OldIndex]--;
+                if (CacheRefCount[OldIndex] <= 0)
+                    RegisterDead();
             }
         }
 
@@ -179,10 +200,15 @@ namespace NIMEngine.Memory
         {
             lock (GlobalLock)
             {
+                if (DictData.ContainsKey(Key))
+                    throw new ArgumentException("An item with the same key has already been added.", nameof(Key));
+
                 int Index = AddData(Value);
                 DictData.Add(Key, Index);
                 CacheRefCount[Index]++;
             }
+
+            OnValueChanged?.Invoke(LinkAction.Add, Key, default, Value);
         }
 
         public void Clear()
@@ -195,18 +221,25 @@ namespace NIMEngine.Memory
                 CacheRefCount.Clear();
                 DeadCount = 0;
             }
+
+            OnValueChanged?.Invoke(LinkAction.Clear, default, default, default);
         }
 
         public void Remove(TKey Key)
         {
+            TValue Previous;
+
             lock (GlobalLock)
             {
                 if (!DictData.TryGetValue(Key, out var Index)) return;
+                Previous = CacheList[Index];
                 DictData.Remove(Key);
                 CacheRefCount[Index]--;
                 if (CacheRefCount[Index] <= 0)
                     RegisterDead();
             }
+
+            OnValueChanged?.Invoke(LinkAction.Remove, Key, Previous, default);
         }
 
         private void RegisterDead()
