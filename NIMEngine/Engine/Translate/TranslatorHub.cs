@@ -210,6 +210,10 @@ namespace NIMEngine.Engine.Translate
             }
         }
 
+        public static string GetCurrentID()
+        {
+            return CurrentTranslator?.ID;
+        }
         public static string GetCurrentName()
         {
             return CurrentTranslator?.Name;
