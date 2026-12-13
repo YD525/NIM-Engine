@@ -229,6 +229,11 @@ namespace NIMEngine.Translate
         {
             var setParameters = parameters.GetRequest<EngineRequest>();
 
+            if (setParameters.Preprocessor == null)
+            {
+                setParameters.Preprocessor = this.Preprocessor;
+            }
+
             if (setParameters.Data != null && setParameters.Data.Units != null && setParameters.Data.Units.Count > 0)
             {
                 if (setParameters.Data.Units.Count == 1)
