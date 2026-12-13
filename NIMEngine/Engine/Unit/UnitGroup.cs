@@ -13,6 +13,7 @@ using NIM_Plugin.Interface.Events;
 using NIM_Plugin.Engine.Unit;
 using NIMEngine.Memory;
 using NIM_Plugin.Translate;
+using NIMEngine.Engine.Translate;
 
 namespace NIMEngine.Unit
 {
@@ -528,8 +529,8 @@ namespace NIMEngine.Unit
             {
                 BaseUnit GetUnit = this.Units[i];
 
-                var Link = TranslatorRef.GetLink();
-
+                TranslatorHub.TryGetLink(out P_Dict<string, P_String> Link, TranslatorRef.GetLink());
+              
                 Link[GetUnit.Key] = new P_String(GetUnit.Translated, 0);
             }
         }

@@ -81,7 +81,12 @@ namespace NIMEngine.Translate
             if (Lang != null)
             {
                 _To = Lang;
-                this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(TranslatedCount, this._To);
+
+                if (this.BatchCore != null)
+                {
+                    this.BatchCore.TranslatedCount = NIM_Engine.CalcTranslatedCount(TranslatedCount, this._To);
+                }
+               
                 return true;
             }
 
@@ -105,8 +110,8 @@ namespace NIMEngine.Translate
 
         #region Link
 
-        private I_LinkProvider<string, I_P_String> DataLink { get; } = new P_Dict<string, I_P_String>();
-        public I_LinkProvider<string, I_P_String> GetLink()
+        private I_LinkProvider<string, P_String> DataLink { get; } = new P_Dict<string, P_String>();
+        public object GetLink()
         {
             return this.DataLink;
         }
@@ -357,7 +362,7 @@ namespace NIMEngine.Translate
                     {
                         if (SetValue.Length > 0)
                         {
-                            TranslationPreprocessor.UnifiedSymbols(this.GetLink(), Key, SetValue);
+                            TranslationPreprocessor.UnifiedSymbols(this.DataLink, Key, SetValue);
                         }
                     }
                     catch { }
@@ -375,7 +380,12 @@ namespace NIMEngine.Translate
         {
             this.Container?.Clear();
             this.BatchCore?.Close();
-            GetLink()?.Clear();
+
+            var Link = GetLink();
+            if (Link != null)
+            {
+                ((P_Dict<string, P_String>)Link).Clear();
+            }
         }
 
         #endregion

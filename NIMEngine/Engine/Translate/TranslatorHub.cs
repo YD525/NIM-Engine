@@ -416,7 +416,7 @@ namespace NIMEngine.Engine.Translate
             var Translator = CurrentTranslator;
             if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
 
-            var Link = Translator.GetLink();
+            TryGetLink(out P_Dict<string, P_String> Link);
             Link[Key] = Value;
         }
         public static P_String GetLink(string Key)
@@ -424,8 +424,7 @@ namespace NIMEngine.Engine.Translate
             var Translator = CurrentTranslator;
             if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
 
-            var Link = Translator.GetLink();
-
+            TryGetLink(out P_Dict<string, P_String> Link);
             var Result = Link[Key];
 
             if (Result != null)
@@ -442,7 +441,7 @@ namespace NIMEngine.Engine.Translate
             var Translator = CurrentTranslator;
             if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
 
-            var Link = Translator.GetLink();
+            TryGetLink(out P_Dict<string, P_String> Link);
             var GetResult = Link[Key];
             if (GetResult != null)
             {
@@ -476,7 +475,7 @@ namespace NIMEngine.Engine.Translate
 
             string TransText = "";
 
-            var Link = Translator.GetLink();
+            TryGetLink(out P_Dict<string, P_String> Link);
 
             if (Link.ContainsKey(Key))
             {
@@ -549,8 +548,7 @@ namespace NIMEngine.Engine.Translate
 
             if (TransText.Trim().Length <= 0)
             {
-                var Link = Translator.GetLink();
-
+                TryGetLink(out P_Dict<string, P_String> Link);
                 Link.Remove(Key);
 
                 CloudDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
@@ -571,9 +569,12 @@ namespace NIMEngine.Engine.Translate
         /// </summary>
         /// <param name="Link">The retrieved link instance.</param>
         /// <returns>True if the link is compatible; otherwise, false.</returns>
-        public static bool TryGetLink(out P_Dict<string, P_String> Link)
+        public static bool TryGetLink(out P_Dict<string, P_String> Link,object SetLink = null)
         {
-            var SetLink = CurrentTranslator.GetLink();
+            if (SetLink == null)
+            {
+                SetLink = CurrentTranslator.GetLink();
+            }
 
             if (SetLink is P_Dict<string, P_String>)
             {
