@@ -65,7 +65,24 @@ namespace NIMEngine.Memory
             }
             else
             {
-                return new P_String(Str.String, (P_StringType)Str.Type, Str.RangeID);
+                var Type = P_StringType.App;
+
+                if (Str.Type == (uint)P_StringType.System)
+                {
+                    Type = P_StringType.System;
+                }
+                else
+                if (Str.Type == (uint)P_StringType.App)
+                {
+                    Type = P_StringType.App;
+                }
+                else
+                if (Str.Type == (uint)P_StringType.User)
+                {
+                    Type = P_StringType.User;
+                }
+
+                return new P_String(Str.String, Type, Str.RangeID);
             }
         }
     }

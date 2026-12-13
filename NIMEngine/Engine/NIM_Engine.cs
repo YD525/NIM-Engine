@@ -152,22 +152,24 @@ namespace NIMEngine
                 PluginApi.FindDefaultLinkHandler += new PluginApi.FindDefaultLinkDelegate(() => { return new P_Dict<string, I_P_String>(); });
                 PluginApi.CreatePStringHandler += new PluginApi.CreateStringDelegate((String, Type, RangeID) => 
                 {
+                    var SetType = P_StringType.App;
+
                     if (Type == (uint)P_StringType.System)
                     {
-                        return new P_String(String, P_StringType.System, RangeID);
+                        SetType = P_StringType.System;
                     }
                     else
                     if (Type == (uint)P_StringType.App)
                     {
-                        return new P_String(String, P_StringType.App, RangeID);
+                        SetType = P_StringType.App;
                     }
                     else
                     if (Type == (uint)P_StringType.User)
                     {
-                        return new P_String(String, P_StringType.User, RangeID);
+                        SetType = P_StringType.User;
                     }
 
-                    return new P_String(String, P_StringType.App, RangeID);
+                    return new P_String(String, SetType, RangeID);
                 });
 
                 PluginHub.Instance.Dispatch(0, Engine_Method.LoadTranslators);
