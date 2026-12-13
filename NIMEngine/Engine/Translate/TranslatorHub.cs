@@ -461,35 +461,7 @@ namespace NIMEngine.Engine.Translate
 
             Translator.ClearLink();
         }
-        public static bool DB_SyncLink(string Key, string Original, P_String Translated)
-        {
-            var Translator = CurrentTranslator;
-            if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
-
-            var To_Lang = LanguageHub.GetLang(Translator.GetTo());
-
-            int FileUniqueKey = NIM_Engine.GetFileUniqueKey();
-
-            var Link = Translator.GetLink();
-
-            if (Translated.String.Trim().Length > 0)
-            {
-                Link[Key] = Translated;
-            }
-            else
-            {
-                Link[Key] = Translated;
-
-                CloudDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
-                LocalDBCache.DeleteCache(FileUniqueKey, Key, To_Lang);
-
-                return true;
-            }
-
-            var GetState = LocalDBCache.UpdateLocalTransItem(FileUniqueKey, Key, To_Lang, Original, Translated.String, 0);
-
-            return GetState;
-        }
+       
         public static DBQueryItem DB_QueryData(string Key, string Type, string Source, bool CanQueryAdvancedDictionary)
         {
             var Translator = CurrentTranslator;
