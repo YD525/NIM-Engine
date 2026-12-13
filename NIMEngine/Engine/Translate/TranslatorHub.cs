@@ -201,11 +201,11 @@ namespace NIMEngine.Engine.Translate
             }
         }
 
-        public static string GetCurrentID()
+        public static string ID()
         {
             return CurrentTranslator?.ID;
         }
-        public static string GetCurrentName()
+        public static string Name()
         {
             return CurrentTranslator?.Name;
         }
