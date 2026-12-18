@@ -463,11 +463,6 @@ namespace NIMEngine.Engine.Translate
        
         public static DBQueryItem DB_QueryData(string Key, string Type, string Source, bool CanQueryAdvancedDictionary)
         {
-            if (Key == "D1A0A")
-            {
-
-            }
-
             var Translator = CurrentTranslator;
             if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
 
@@ -482,13 +477,9 @@ namespace NIMEngine.Engine.Translate
 
             TryGetLink(out P_Dict<string, P_String> Link);
 
-            if (Link.ContainsKey(Key))
+            if (!Link.ContainsKey(Key))
             {
-
-            }
-            else
-            {
-                Link.Add(Key,new P_String("",P_StringType.System));
+                Link.Add(Key, new P_String("", P_StringType.System));
             }
 
             string GetRamSource = Link[Key].String;
