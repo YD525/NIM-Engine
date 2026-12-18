@@ -463,6 +463,11 @@ namespace NIMEngine.Engine.Translate
        
         public static DBQueryItem DB_QueryData(string Key, string Type, string Source, bool CanQueryAdvancedDictionary)
         {
+            if (Key == "D1A0A")
+            {
+
+            }
+
             var Translator = CurrentTranslator;
             if (Translator == null) throw new InvalidOperationException("CurrentTranslator is null");
 
