@@ -484,65 +484,69 @@ namespace NIMEngine.Engine.Translate
 
             if (Link.ContainsKey(Key))
             {
-                string GetRamSource = Link[Key].String;
 
-                if (GetRamSource.Trim().Length == 0)
+            }
+            else
+            {
+                Link.Add(Key,new P_String("",P_StringType.System));
+            }
+
+            string GetRamSource = Link[Key].String;
+
+            if (GetRamSource.Trim().Length == 0)
+            {
+                TransText = LocalDBCache.GetCacheText(FileUniqueKey, Key, To_Lang);
+
+                if (TransText.Trim().Length > 0)
                 {
-                    TransText = LocalDBCache.GetCacheText(FileUniqueKey, Key, To_Lang);
-
-                    if (TransText.Trim().Length > 0)
-                    {
-                        NDBQueryItem.FromCloud = false;
-                    }
-                    else
-                    {
-                        TransText = CloudDBCache.FindCache(FileUniqueKey, Key, To_Lang);
-
-                        if (TransText.Trim().Length > 0)
-                        {
-                            NDBQueryItem.FromCloud = true;
-                        }
-                    }
-
-                    if (TransText?.Length == 0 && CanQueryAdvancedDictionary)
-                    {
-                        var Query = AdvancedDictionary.ExactMatch(From_Lang, To_Lang, Type, Source);
-                        if (Query != null)
-                        {
-                            if (Query?.Result.Length > 0)
-                            {
-                                TransText = Query.Result;
-                                NDBQueryItem.FromDictionary = true;
-                            }
-                        }
-                    }
-
-                    NDBQueryItem.State = 1;
+                    NDBQueryItem.FromCloud = false;
                 }
                 else
                 {
-                    var GetStr = CloudDBCache.FindCache(FileUniqueKey, Key, To_Lang);
-                    TransText = GetRamSource;
+                    TransText = CloudDBCache.FindCache(FileUniqueKey, Key, To_Lang);
 
-                    if (GetStr.Equals(GetRamSource))
+                    if (TransText.Trim().Length > 0)
                     {
                         NDBQueryItem.FromCloud = true;
                     }
-                    else
-                    {
-                        NDBQueryItem.FromCloud = false;
-                    }
-
-                    NDBQueryItem.State = 0;
                 }
 
+                if (TransText?.Length == 0 && CanQueryAdvancedDictionary)
+                {
+                    var Query = AdvancedDictionary.ExactMatch(From_Lang, To_Lang, Type, Source);
+                    if (Query != null)
+                    {
+                        if (Query?.Result.Length > 0)
+                        {
+                            TransText = Query.Result;
+                            NDBQueryItem.FromDictionary = true;
+                        }
+                    }
+                }
 
-                NDBQueryItem.Key = Key;
-                NDBQueryItem.TransText = TransText;
-                return NDBQueryItem;
+                NDBQueryItem.State = 1;
+            }
+            else
+            {
+                var GetStr = CloudDBCache.FindCache(FileUniqueKey, Key, To_Lang);
+                TransText = GetRamSource;
+
+                if (GetStr.Equals(GetRamSource))
+                {
+                    NDBQueryItem.FromCloud = true;
+                }
+                else
+                {
+                    NDBQueryItem.FromCloud = false;
+                }
+
+                NDBQueryItem.State = 0;
             }
 
-            return null;
+
+            NDBQueryItem.Key = Key;
+            NDBQueryItem.TransText = TransText;
+            return NDBQueryItem;
         }
         public static bool DB_SetCloudData(int FileUniqueKey, string Key, string SourceText, string TransText, List<string> Models)
         {
